@@ -30,3 +30,55 @@ Valoración de las decisiones de Develop:
 
 Nota para el commit (no es un fallo): con `core.fileMode=false`, git guardará `.husky/commit-msg` como 100644 (lo comprobé con un índice temporal). Husky 9 lo ejecuta con `sh -e`, así que funciona igual. Si quieres que quede ejecutable en el repo, haz `git update-index --chmod=+x .husky/commit-msg` después de `git add`.
 ```
+
+## Iteración 2 — PASS
+
+```
+VEREDICTO: PASS
+Tarea: T01 — Setup (Next.js + TS estricto + Tailwind + ESLint + Vitest + scripts + Husky/commitlint), iteración 2
+Checks: lint ✔ typecheck ✔ test ✔ build ✔
+Reglas verificadas: D-01 ✔ D-02 ✔ D-04 ✔ commitlint/hook ✔ criterios de aceptación T01 ✔
+
+Detalle:
+
+- Corrección de la iteración 1. El único cambio sin commitear es `commitlint.config.mjs`. Tiene `subject-case: [0]` y un plugin local con la regla `subject-lowercase-start: [2, "always"]`. La regla quita un prefijo `^T\d{2,}\s+` opcional y rechaza la descripción si lo que sigue empieza por `\p{Lu}` (con el flag `u`).
+
+- Hook probado con archivos temporales del scratchpad, sin `git commit`. Lo ejecuté de dos formas: con `.husky/commit-msg` directamente y con el wrapper real `.husky/_/commit-msg`.
+  - Aceptados (exit 0):
+    - `feat(ui): añadir página inicial`
+    - `fix(review-2): T08 validar capacidad máxima de la casa`
+    - `build: T01 configurar next.js ...` (el mensaje de HEAD)
+    - `docs: añadir documentación inicial ...`
+    - `feat: validar capacidad`
+    - un mensaje de varias líneas con cuerpo y trailer `Co-Authored-By`
+  - Rechazados (exit 1):
+    - `cosas varias`
+    - `feat: Validar capacidad`
+    - `feat: Añadir Página Inicial`
+    - `feat: AÑADIR ALGO`
+    - `feat: Añadir algo`
+    - `fix: T08 Validar algo`
+    - `FEAT: algo`
+    - `feat: Ñandú`
+    - `feat: Éxito` (mayúsculas no ASCII)
+    - `fix: T08Validar`
+    - `fix: T08  Validar` (doble espacio)
+    - `fix: T1 validar` (id de un solo dígito)
+    - `feat: validar.`
+    - `feat:` (vacío)
+  - `core.hooksPath` = `.husky/_` y `.husky/_/commit-msg` delega en `h`, así que el hook está activo.
+
+- Regresiones: ninguna.
+  - Checks desde limpio (sin `.next` ni `next-env.d.ts`): `lint`, `typecheck`, `test` (1 archivo, 4 tests) y `build` terminan con exit 0, sin warnings ni errores en la salida del build.
+  - `lint` sigue en verde después del build.
+  - `strict: true` y alias `@/*` → `./src/*` en `tsconfig.json`.
+  - Sin `any`, `@ts-ignore`, `@ts-expect-error` ni `eslint-disable` en `src/` ni en los configs.
+  - La página inicial usa clases Tailwind y `globals.css` importa `tailwindcss`.
+  - El test de humo `src/lib/site.test.ts` importa desde `@/lib/site`.
+  - Vitest se lanza con `vitest run`.
+  - Están los scripts `dev`, `build`, `start`, `lint`, `typecheck`, `test` y `prepare` (`husky`).
+  - `.gitignore` incluye `.env*` y `!.env.example`. `.env.example` solo tiene claves vacías y no hay ningún otro archivo `.env*` versionado.
+  - Nada fuera de alcance.
+
+Archivo revisado: `commitlint.config.mjs`. El árbol de trabajo queda igual que al empezar: solo ese archivo modificado (`.next` se ha regenerado con el build).
+```
