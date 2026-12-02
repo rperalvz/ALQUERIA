@@ -14,7 +14,7 @@ Estados: ⏳ Pendiente · 🔄 En curso · ✅ PASS · ⛔ Bloqueada · ✂️ R
 | T02 | Supabase + primer despliegue en Vercel | ✅ PASS | 2 | [T02-supabase-vercel](reviews/T02-supabase-vercel.md) |
 | T03 | Esquema + RLS + restricciones | ✅ PASS | 2 | [T03-esquema-rls](reviews/T03-esquema-rls.md) |
 | T04 | Seed: casas, fotos, usuarios de prueba | ✅ PASS | 2 | [T04-seed](reviews/T04-seed.md) |
-| T05 | Auth con roles | 🔄 En curso | — | — |
+| T05 | Auth con roles | 🔄 En curso | 1 | [T05-auth-roles](reviews/T05-auth-roles.md) |
 | T06 | Catálogo + filtros | ⏳ Pendiente | — | — |
 | T07 | Ficha de casa | ⏳ Pendiente | — | — |
 | T08 | Reservar | ⏳ Pendiente | — | — |

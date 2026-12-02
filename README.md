@@ -73,6 +73,7 @@ Next.js (App Router) · TypeScript estricto · Tailwind CSS · Supabase (Postgre
 src/app/              rutas y páginas (App Router)
 src/components/       componentes de UI reutilizables
 src/lib/              lógica pura, validaciones (zod) y clientes de Supabase
+src/lib/auth/         sesión, rol (de public.profiles), acceso por rol y Server Actions de auth
 src/proxy.ts          refresco de la sesión de Supabase en cada petición
 supabase/migrations/  esquema, restricciones, triggers y RLS (SQL)
 supabase/tests/       tests SQL de las reglas de negocio (Postgres en Docker)
@@ -137,6 +138,43 @@ npm run seed:check   # verifica el resultado con la clave pública, como el cat�
 Las migraciones de `supabase/migrations/` se aplican a mano en el **SQL Editor** de Supabase,
 en orden por nombre de archivo, pegando cada archivo entero y ejecutándolo. Cada archivo va en una
 transacción: si falla, no deja cambios a medias. Antes, `npm run test:db` las prueba en local.
+
+| Migración | Contenido |
+|---|---|
+| `20261202120000_schema.sql` | Tablas, claves, `CHECK`, `EXCLUDE` (R-01) e índices |
+| `20261202120100_functions_triggers.sql` | `today_madrid()`, alta de perfiles, R-02/R-03/R-04, `cancel_booking()` |
+| `20261202120200_rls_policies.sql` | RLS, políticas y privilegios |
+| `20261202120300_storage_bucket.sql` | Bucket público `house-photos` |
+| `20261202130000_profiles_privacy.sql` | P-01: perfiles privados y vista `profile_names` |
+
+**P-01 (privacidad de perfiles, provisional).** Tras `20261202130000_profiles_privacy.sql`:
+
+- Un visitante no puede leer `public.profiles` (la consulta falla con *permission denied*).
+- Cada usuario autenticado lee solo **su** perfil completo (nombre y rol).
+- El nombre visible de otros usuarios se lee de la vista `public.profile_names` (`id`, `full_name`;
+  sin rol), que solo incluye a anfitriones con alguna casa y a autores de alguna valoración. Por
+  ejemplo: `supabase.from("profile_names").select("id, full_name").in("id", hostIds)`.
+- La vista es `security_invoker` y se apoya en la función `private.visible_profile_names()`
+  (`SECURITY DEFINER`) del esquema `private`, que la API de Supabase no expone. **No** añadas
+  `private` a los *Exposed schemas* de la API.
+
+## Cuentas, roles y rutas
+
+| Ruta | Quién | Qué |
+|---|---|---|
+| `/registro` | Visitante | Crear cuenta con nombre, email, contraseña (8–72 caracteres) y rol (Anfitrión o Inquilino). Entra al momento |
+| `/login` | Visitante | Entrar con email y contraseña. Acepta `?next=/ruta` (solo rutas internas) para volver a la página pedida |
+| `/anfitrion` | Solo `host` | Panel del anfitrión (contenido en T10–T13) |
+| `/mis-reservas` | Solo `guest` | Reservas del inquilino (contenido en T09) |
+
+- El rol se elige al registrarse y no se puede cambiar. La app lo lee **siempre** de `public.profiles`
+  (nunca de `user_metadata` ni del JWT, que el usuario puede modificar).
+- Sin sesión, las zonas privadas redirigen a `/login?next=…`; con el rol equivocado se muestra un aviso
+  de acceso no permitido y el contenido nunca se renderiza. La comprobación se hace en el servidor en
+  cada layout y página privados (`RoleGate`); el proxy solo adelanta la redirección de los visitantes.
+- Para añadir una página privada, envuélvela en `PanelShell` (o `RoleGate`) con su rol.
+- La confirmación de email está desactivada en Supabase (*Authentication → Email → Confirm email*); si
+  se activara, el registro avisa de que hay que confirmar el email antes de entrar.
 
 ## Estado y alcance
 

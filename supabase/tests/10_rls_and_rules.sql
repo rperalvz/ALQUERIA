@@ -1,5 +1,6 @@
 -- =============================================================================
--- Tests de esquema, RLS y reglas de negocio (T03). SOLO PARA TESTS LOCALES.
+-- Tests de esquema, RLS y reglas de negocio (T03) y de la privacidad de los
+-- perfiles (T05, P-01). SOLO PARA TESTS LOCALES.
 -- -----------------------------------------------------------------------------
 -- Se ejecuta con supabase/tests/run.sh después de los stubs y las migraciones.
 -- Todo ocurre dentro de una transacción que se deshace al final.
@@ -243,10 +244,14 @@ select tests.ok(
 );
 
 -- =============================================================================
--- profiles: lectura pública, solo se edita el nombre propio, rol inmutable
+-- profiles: solo se edita el nombre propio, rol inmutable
+-- (la lectura la restringe P-01: ver la sección P-01 al final)
 -- =============================================================================
 select tests.login('anon');
-select tests.ok((select count(*) from public.profiles) = 4, 'profiles: lectura pública (anon)');
+select tests.throws(
+  $$select count(*) from public.profiles$$,
+  '42501', 'P-01: anon no lee la tabla profiles'
+);
 select tests.throws(
   $$update public.profiles set full_name = 'X' where id = tests.id('host1')$$,
   '42501', 'profiles: anon no puede actualizar perfiles'
@@ -273,10 +278,12 @@ select tests.lives(
   $$update public.profiles set full_name = 'Hackeado' where id = tests.id('host1')$$,
   'profiles: update del perfil ajeno no da error...'
 );
+select tests.logout();
 select tests.ok(
   (select full_name from public.profiles where id = tests.id('host1')) = 'Hugo Host',
   '...pero no modifica el perfil ajeno'
 );
+select tests.login('guest1');
 select tests.throws(
   $$insert into public.profiles (id, full_name, role) values (gen_random_uuid(), 'X', 'host')$$,
   '42501', 'profiles: un cliente no crea perfiles'
@@ -938,6 +945,167 @@ select tests.lives(
 select tests.throws(
   $$insert into public.reviews (booking_id, rating) values (tests.id('tz1'), 5)$$,
   '42501', 'V-01 (Madrid): no se valora una reserva que sale mañana según Madrid'
+);
+
+select tests.logout();
+
+-- =============================================================================
+-- P-01 · Privacidad de perfiles (T05)
+-- -----------------------------------------------------------------------------
+-- Estado en este punto: host1 (house1, house3) y host2 (house2) tienen casas;
+-- guest1 y guest2 tienen valoraciones. Se añaden host3 (sin casas) y guest3
+-- (sin valoraciones), que no deben poder enumerarse.
+-- =============================================================================
+insert into tests.ids (name, id) values
+  ('host3',  '55555555-5555-5555-5555-555555555555'),
+  ('guest3', '66666666-6666-6666-6666-666666666666'),
+  ('house4', 'a4000000-0000-0000-0000-000000000004');
+
+insert into auth.users (id, email, raw_user_meta_data) values
+  (tests.id('host3'),  'host3@test.local',  '{"full_name": "Hilario Host", "role": "host"}'),
+  (tests.id('guest3'), 'guest3@test.local', '{"full_name": "Greta Guest",  "role": "guest"}');
+
+-- Estructura
+select tests.ok(
+  not has_table_privilege('anon', 'public.profiles', 'select')
+  and not exists (
+    select 1 from pg_policies
+    where schemaname = 'public' and tablename = 'profiles'
+      and cmd in ('SELECT', 'ALL')
+      and ('anon' = any (roles) or 'public' = any (roles))
+  ),
+  'P-01: anon no tiene privilegio ni política de lectura sobre profiles'
+);
+select tests.ok(
+  (select array_agg(c.column_name::text order by c.ordinal_position)
+   from information_schema.columns c
+   where c.table_schema = 'public' and c.table_name = 'profile_names')
+  = array['id', 'full_name'],
+  'P-01: la vista profile_names solo tiene id y full_name (sin rol)'
+);
+select tests.ok(
+  not exists (
+    select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public' and c.relkind = 'v'
+      and not ('security_invoker=true' = any (coalesce(c.reloptions, '{}')))
+  ),
+  'P-01: todas las vistas de public son security_invoker (lint security_definer_view)'
+);
+select tests.ok(
+  (select p.prosecdef and 'search_path=""' = any (coalesce(p.proconfig, '{}'))
+   from pg_proc p
+   where p.oid = 'private.visible_profile_names()'::regprocedure)
+  and not exists (
+    select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.proname = 'visible_profile_names'
+  ),
+  'P-01: la función SECURITY DEFINER vive en el esquema private con search_path vacío'
+);
+select tests.ok(
+  has_table_privilege('anon', 'public.profile_names', 'select')
+  and not has_table_privilege('anon', 'public.profile_names', 'insert')
+  and not has_table_privilege('authenticated', 'public.profile_names', 'update')
+  and not has_table_privilege('authenticated', 'public.profile_names', 'delete'),
+  'P-01: profile_names es de solo lectura para anon y authenticated'
+);
+
+-- Visitante
+select tests.login('anon');
+select tests.throws(
+  $$select id, full_name, role from public.profiles$$,
+  '42501', 'P-01: anon no lista perfiles'
+);
+select tests.throws(
+  $$select full_name from public.profiles where id = tests.id('host1')$$,
+  '42501', 'P-01: anon no lee ni un perfil concreto'
+);
+select tests.ok(
+  (select array_agg(id order by id) from public.profile_names)
+  = array[tests.id('host1'), tests.id('host2'), tests.id('guest1'), tests.id('guest2')],
+  'P-01: profile_names solo expone anfitriones con casa y autores de valoraciones'
+);
+select tests.ok(
+  not exists (
+    select 1 from public.profile_names
+    where id in (tests.id('host3'), tests.id('guest3'))
+  ),
+  'P-01: no se enumera a usuarios sin casa ni valoración'
+);
+select tests.ok(
+  (select pn.full_name
+   from public.houses h join public.profile_names pn on pn.id = h.host_id
+   where h.id = tests.id('house1')) = 'Hugo Host',
+  'P-01: anon obtiene el nombre del anfitrión de una casa'
+);
+select tests.ok(
+  (select pn.full_name
+   from public.reviews r join public.profile_names pn on pn.id = r.guest_id
+   where r.booking_id = tests.id('b5')) = 'Gema G.',
+  'P-01: anon obtiene el nombre del autor de una valoración'
+);
+-- La vista no es actualizable (sale de una función): Postgres lo rechaza
+-- antes incluso de comprobar el privilegio, que tampoco existe (ver arriba).
+select tests.throws(
+  $$update public.profile_names set full_name = 'X'$$,
+  '55000', 'P-01: profile_names no se puede modificar', '%cannot update view%'
+);
+
+-- Usuario autenticado sin casas ni valoraciones
+select tests.login('guest3');
+select tests.ok(
+  (select count(*) from public.profiles) = 1
+  and (select role from public.profiles where id = auth.uid()) = 'guest'
+  and (select full_name from public.profiles where id = auth.uid()) = 'Greta Guest',
+  'P-01: un usuario lee su propio perfil completo (con rol)'
+);
+select tests.ok(
+  not exists (select 1 from public.profiles where id <> auth.uid()),
+  'P-01: un usuario no lee el perfil (ni el rol) de otros'
+);
+select tests.ok(
+  (select full_name from public.profile_names where id = tests.id('host1')) = 'Hugo Host'
+  and not exists (select 1 from public.profile_names where id = tests.id('host3')),
+  'P-01: un usuario autenticado ve los mismos nombres públicos que anon'
+);
+select tests.throws(
+  $$select role from public.profile_names$$,
+  '42703', 'P-01: profile_names no expone el rol'
+);
+
+-- Las políticas de T03 que leen el perfil propio siguen funcionando
+select tests.login('host3');
+select tests.ok(
+  (select role from public.profiles where id = auth.uid()) = 'host',
+  'P-01: un host lee su propio rol'
+);
+select tests.lives(
+  $$insert into public.houses (id, title, province, price_per_night, max_guests, bedrooms)
+    values (tests.id('house4'), 'Casa del Hayedo', 'Navarra', 90, 4, 2)$$,
+  'P-01 + H-01: un host sigue pudiendo crear casas (la política lee su perfil)'
+);
+select tests.lives(
+  $$insert into public.house_photos (house_id, path, position)
+    values (tests.id('house4'), tests.id('house4') || '/0.webp', 0)$$,
+  'P-01 + H-01: el host sigue pudiendo añadir fotos (la política une con su perfil)'
+);
+
+select tests.login('guest3');
+select tests.lives(
+  $$insert into public.bookings (house_id, check_in, check_out, guests)
+    values (tests.id('house4'), public.today_madrid() + 5, public.today_madrid() + 7, 2)$$,
+  'P-01 + R-06: un guest sigue pudiendo reservar (la política lee su perfil)'
+);
+select tests.throws(
+  $$insert into public.houses (title, province, price_per_night, max_guests, bedrooms)
+    values ('Casa de Greta', 'Soria', 50, 2, 1)$$,
+  '42501', 'P-01 + H-01: un guest sigue sin poder crear casas'
+);
+
+select tests.login('anon');
+select tests.ok(
+  exists (select 1 from public.profile_names where id = tests.id('host3'))
+  and not exists (select 1 from public.profile_names where id = tests.id('guest3')),
+  'P-01: al publicar una casa el host pasa a ser visible; reservar sin valorar no expone al guest'
 );
 
 select tests.logout();
