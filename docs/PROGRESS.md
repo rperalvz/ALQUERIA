@@ -2,7 +2,7 @@
 
 Estado del desarrollo. Lo mantiene el **Orquestador**: se actualiza en el mismo commit que cierra cada tarea.
 
-**Tarea actual:** T12 — Valorar estancia
+**Tarea actual:** T13 — Estadísticas
 
 ## Tareas
 
@@ -21,8 +21,8 @@ Estados: ⏳ Pendiente · 🔄 En curso · ✅ PASS · ⛔ Bloqueada · ✂️ R
 | T09 | Mis reservas + cancelar (guest) | ✅ PASS | 1 | [T09-mis-reservas-cancelar](reviews/T09-mis-reservas-cancelar.md) |
 | T10 | Panel host: reservas + cancelar | ✅ PASS | 1 | [T10-panel-host](reviews/T10-panel-host.md) |
 | T11 | Publicar casa | ✅ PASS | 1 | [T11-publicar-casa](reviews/T11-publicar-casa.md) |
-| T12 | Valorar estancia | ⏳ Pendiente | — | — |
-| T13 | Estadísticas | ⏳ Pendiente | — | — |
+| T12 | Valorar estancia | ✅ PASS | 1 | [T12-valorar-estancia](reviews/T12-valorar-estancia.md) |
+| T13 | Estadísticas | 🔄 En curso | — | — |
 | T14 | *(Opcional)* Subida de fotos | ⏳ Pendiente | — | — |
 | T15 | *(Opcional)* Editar casa | ⏳ Pendiente | — | — |
 | T17 | *(Opcional)* Filtro de precio con rango e histograma | ⏳ Pendiente | — | — |
@@ -95,7 +95,11 @@ Las pruebas de mutación de Testing (las más caras) se reservan para tareas que
 - 2026-12-02 — T10: el panel `/anfitrion` muestra las reservas de las casas del anfitrión con el nombre del inquilino (`src/lib/bookings/host-bookings.ts`, `host-cancel.ts`, `src/components/host-panel/`). La migración `20261202150000_host_guest_names.sql` amplía `private.visible_profile_names()` con los inquilinos de las casas de `auth.uid()`; la vista `profile_names` no cambia. Encabezados de la página: `h1` y una sección `h2` por bloque, así que T11 y T13 añaden sus `h2`.
 - 2026-12-02 — T11: se publica en `/anfitrion/casas/nueva`; «Tus casas» es una sección `h2` de `/anfitrion`. Topes de la app: título 100, descripción 2000, precio > 0 y ≤ 10 000 €/noche con 2 decimales (acepta coma), huéspedes 1–50, dormitorios 1–30. Provincias en `src/lib/houses/provinces.ts` (52): nombre oficial de uso habitual, en la lengua cooficial cuando difiere (A Coruña, Araba/Álava, Bizkaia, Gipuzkoa, Girona, Illes Balears, Lleida, Ourense) y en castellano en el resto. La imagen genérica es `src/components/house/no-photo.tsx` (SVG en línea), usada en el catálogo, la ficha y las tarjetas de reservas.
 - 2026-12-02 — Deuda (T16): renombrar `CancelSuccess` a un aviso genérico (`SuccessNotice`), ya que también lo usa la publicación de casas. «Tus casas» no tiene paginación.
-- 2026-12-02 — **Pendiente del usuario antes de subir:** aplicar `supabase/migrations/20261202150000_host_guest_names.sql` en el SQL Editor (pegar el archivo entero). Después, comprobar que (1) `pg_get_functiondef('private.visible_profile_names()'::regprocedure)` contiene `h.host_id = ( SELECT auth.uid()`; (2) sigue con SECURITY DEFINER y `search_path=""`; (3) anon puede ejecutarla pero ni anon ni authenticated tienen USAGE sobre `private`; (4) en Advisors → Security no aparecen avisos nuevos; (5) `GET /rest/v1/profile_names` como anon devuelve lo mismo que antes.
+- 2026-12-02 — T12 y T13 seguidas sin intervención (decisión del usuario). Respuestas: valorar en página propia `/mis-reservas/<id>/valorar`; estadísticas con selector de mes (`?mes=AAAA-MM`, el actual por defecto) y gráfica de los últimos 12 meses; datos de demostración en un script SQL aparte (no migración) que el usuario pega en el SQL Editor.
+- 2026-12-02 — T12 (Orquestador): la valoración es definitiva (no hay políticas de UPDATE ni DELETE en `reviews`) y el formulario lo avisa; sin plazo para valorar; estrellas como radios (sin JS); el INSERT solo envía `booking_id`, `rating` y `comment`.
+- 2026-12-02 — T13 (Orquestador): agregación en TypeScript (función pura testeada) sobre las reservas y valoraciones que la RLS ya deja leer al anfitrión, sin migración. Página `/anfitrion/estadisticas`, enlazada desde el panel. Noches e ingresos del mes se reparten por noches (una reserva que cruza meses cuenta en cada mes lo suyo); ingresos = `total_price / noches × noches del mes`; las canceladas no cuentan. Tasa de cancelación = canceladas / todas las reservas con alguna noche en el mes, con desglose inquilino/anfitrión. La valoración media es de todo el histórico. Gráficas en SVG/CSS de servidor, sin dependencias nuevas.
+- 2026-12-02 — T12: valorar en `/mis-reservas/[id]/valorar` (lógica en `src/lib/reviews/{schema,eligibility,errors,create,queries,actions}.ts`, vistas en `src/components/review/`). «Mis reservas» lee las valoraciones del usuario en paralelo (sin N+1) y muestra «Valorar estancia» o «Tu valoración: N★». Tras guardar, `revalidatePath` de `/mis-reservas` y `/casas/<id>` y aviso `?valorada=`. Script de demostración en `supabase/seed/demo-history.sql` (no es migración): 12 reservas del inquilino de prueba en las 3 primeras casas del anfitrión de prueba (6 pasadas confirmadas, 4 canceladas, 2 futuras), 4 valoraciones y 2 pasadas sin valorar; idempotente, en una transacción, desactiva solo `bookings_10_check_in_not_past` y lo reactiva antes del `commit`. `test:db` lo ejecuta dos veces (`80_demo_history.sql`).
+- 2026-12-02 — **Pendiente del usuario (sin MCP en esta sesión no se pudo verificar):** (1) confirmar que la migración de T10 está aplicada: `select pg_get_functiondef('private.visible_profile_names()'::regprocedure)` contiene `h.host_id = ( SELECT auth.uid()`; (2) antes del script demo, `select tableowner from pg_tables where schemaname='public' and tablename='bookings'` debe ser `postgres` y debe existir el trigger `bookings_10_check_in_not_past`. Si no se cumple, el script falla y se deshace sin dejar nada.
 
 ## Bloqueos
 

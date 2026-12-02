@@ -7,6 +7,9 @@
 #   2. supabase/migrations/*.sql              (las migraciones reales)
 #   3. supabase/tests/[1-9]*.sql              (los tests)
 # y elimina el contenedor al terminar, también si algo falla.
+#
+# Antes copia supabase/seed/demo-history.sql a /tmp del contenedor para que
+# 80_demo_history.sql lo pueda ejecutar con \i.
 # -----------------------------------------------------------------------------
 set -euo pipefail
 
@@ -61,6 +64,9 @@ apply() {
     exit 1
   fi
 }
+
+# Scripts que los tests ejecutan con \i (p. ej. 80_demo_history.sql).
+docker cp "$ROOT/supabase/seed/demo-history.sql" "$CONTAINER:/tmp/demo-history.sql" >/dev/null
 
 apply "$ROOT/supabase/tests/00_supabase_stubs.sql"
 

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { MyBookingsView } from "@/components/my-bookings/my-bookings";
 import type { MyBooking } from "@/lib/bookings/my-bookings";
+import type { MyReview } from "@/lib/reviews/eligibility";
 
 const GUEST_ID = "33333333-3333-3333-3333-333333333333";
 const HOST_ID = "11111111-1111-1111-1111-111111111111";
@@ -58,14 +59,23 @@ const cancelledByHost = booking({
   cancelledAt: "2027-01-08T10:00:00+00:00",
 });
 
-function render(bookings: MyBooking[], cancelledId: string | null = null) {
+function render(
+  bookings: MyBooking[],
+  cancelledId: string | null = null,
+  options: Readonly<{
+    reviews?: ReadonlyMap<string, MyReview> | null;
+    reviewedId?: string | null;
+  }> = {},
+) {
   return renderToStaticMarkup(
     <MyBookingsView
       result={{ status: "ok", bookings }}
+      reviews={options.reviews === undefined ? new Map() : options.reviews}
       today={TODAY}
       userId={GUEST_ID}
       supabaseUrl={SUPABASE_URL}
       cancelledId={cancelledId}
+      reviewedId={options.reviewedId ?? null}
     />,
   );
 }
@@ -159,14 +169,88 @@ describe("MyBookingsView", () => {
     const html = renderToStaticMarkup(
       <MyBookingsView
         result={{ status: "error" }}
+        reviews={new Map()}
         today={TODAY}
         userId={GUEST_ID}
         supabaseUrl={SUPABASE_URL}
         cancelledId={null}
+        reviewedId={null}
       />,
     );
     expect(html).toContain('role="alert"');
     expect(html).toContain("No hemos podido cargar tus reservas");
     expect(html).not.toContain("Todavía no tienes reservas");
+  });
+
+  describe("T12: valorar estancias terminadas", () => {
+    // Sale hoy (frontera de V-01: ya se puede valorar).
+    const endsToday = booking({
+      id: "b0000000-0000-0000-0000-000000000006",
+      houseTitle: "Casa Rural El Pinar",
+      checkIn: "2027-01-07",
+      checkOut: TODAY,
+    });
+    // Valorada (V-02: ya no se puede volver a valorar).
+    const reviewed = booking({
+      id: "b0000000-0000-0000-0000-000000000007",
+      houseTitle: "Cabaña del Lago",
+      checkIn: "2026-12-20",
+      checkOut: "2026-12-23",
+    });
+    const reviews = new Map<string, MyReview>([
+      [reviewed.id, { bookingId: reviewed.id, rating: 4, comment: "Muy tranquila" }],
+    ]);
+    const withReviews = [...all, endsToday, reviewed];
+
+    it("V-01: «Valorar» solo en las confirmadas terminadas sin valoración (incluida la que sale hoy)", () => {
+      const html = render(withReviews, null, { reviews });
+      const past = section(html, "past");
+      expect(past).toContain(`href="/mis-reservas/${finished.id}/valorar"`);
+      expect(past).toContain(`href="/mis-reservas/${endsToday.id}/valorar"`);
+      expect(past).toMatch(
+        /Valorar estancia<span class="sr-only"> en Cortijo Viejo, del .*2 ene 2027 al .*5 ene 2027<\/span>/,
+      );
+      // Ni en curso (sale el 12), ni ya valoradas, ni próximas, ni canceladas.
+      expect(past).not.toContain(`/mis-reservas/${startsToday.id}/valorar`);
+      expect(past).not.toContain(`/mis-reservas/${reviewed.id}/valorar`);
+      expect(section(html, "upcoming")).not.toContain("Valorar");
+      expect(section(html, "cancelled")).not.toContain("Valorar");
+      expect(section(html, "cancelled")).not.toContain("Tu valoración");
+      expect(html.match(/Valorar estancia/g)).toHaveLength(2);
+    });
+
+    it("V-02: las ya valoradas muestran «Tu valoración: N★» y el comentario", () => {
+      const past = section(render(withReviews, null, { reviews }), "past");
+      expect(past).toMatch(/Tu valoración:<\/span> 4<span aria-hidden="true"[^>]*>★<\/span>/);
+      expect(past).toContain("4 estrellas de 5");
+      expect(past).toContain("Muy tranquila");
+      expect(past.match(/Tu valoración/g)).toHaveLength(1);
+    });
+
+    it("D-07: si no se pueden leer las valoraciones, avisa y no ofrece «Valorar»", () => {
+      const html = render(withReviews, null, { reviews: null });
+      expect(html).toMatch(/role="alert"[^>]*>No hemos podido comprobar tus valoraciones/);
+      expect(html).not.toContain("Valorar estancia");
+      expect(html).not.toContain("Tu valoración");
+      // Las reservas se siguen mostrando.
+      expect(section(html, "past")).toContain("Cortijo Viejo");
+    });
+
+    it("aviso de éxito role=status solo si la reserva de la URL es suya y está valorada", () => {
+      const html = render(withReviews, null, { reviews, reviewedId: reviewed.id });
+      expect(html).toMatch(/role="status"[^>]*>¡Gracias! Hemos guardado tu valoración de Cabaña del Lago/);
+      expect(html).toContain(`href="/casas/${reviewed.houseId}"`);
+
+      expect(render(withReviews, null, { reviews, reviewedId: finished.id })).not.toContain("¡Gracias!");
+      expect(
+        render(withReviews, null, { reviews, reviewedId: "b0000000-0000-0000-0000-0000000000ff" }),
+      ).not.toContain("¡Gracias!");
+    });
+
+    it("el aviso de valorada no rompe el de cancelada", () => {
+      const html = render(withReviews, cancelledByMe.id, { reviews, reviewedId: reviewed.id });
+      expect(html).toContain("Has cancelado tu reserva en Borda Alta");
+      expect(html).toContain("¡Gracias! Hemos guardado tu valoración");
+    });
   });
 });

@@ -3,9 +3,9 @@
 import { useEffect, useRef, type ReactNode } from "react";
 
 /**
- * Aviso de cancelación correcta. Tras cancelar, el botón pulsado desaparece
- * (la reserva cambia de sección), así que el foco se mueve aquí para no
- * perderlo y para que se lea el aviso.
+ * Aviso de éxito tras una acción que redirige (cancelar, publicar una casa,
+ * valorar una estancia). El botón o formulario usado desaparece, así que el
+ * foco se mueve aquí para no perderlo y para que se lea el aviso.
  */
 export function CancelSuccess({ children }: Readonly<{ children: ReactNode }>) {
   const ref = useRef<HTMLParagraphElement>(null);
