@@ -14,7 +14,7 @@ Estados: ⏳ Pendiente · 🔄 En curso · ✅ PASS · ⛔ Bloqueada · ✂️ R
 | T02 | Supabase + primer despliegue en Vercel | ✅ PASS | 2 | [T02-supabase-vercel](reviews/T02-supabase-vercel.md) |
 | T03 | Esquema + RLS + restricciones | ✅ PASS | 2 | [T03-esquema-rls](reviews/T03-esquema-rls.md) |
 | T04 | Seed: casas, fotos, usuarios de prueba | ✅ PASS | 2 | [T04-seed](reviews/T04-seed.md) |
-| T05 | Auth con roles | ⏳ Pendiente | — | — |
+| T05 | Auth con roles | 🔄 En curso | — | — |
 | T06 | Catálogo + filtros | ⏳ Pendiente | — | — |
 | T07 | Ficha de casa | ⏳ Pendiente | — | — |
 | T08 | Reservar | ⏳ Pendiente | — | — |
@@ -26,6 +26,22 @@ Estados: ⏳ Pendiente · 🔄 En curso · ✅ PASS · ⛔ Bloqueada · ✂️ R
 | T14 | *(Opcional)* Subida de fotos | ⏳ Pendiente | — | — |
 | T15 | *(Opcional)* Editar casa | ⏳ Pendiente | — | — |
 | T16 | Pulido final y entrega | ⏳ Pendiente | — | — |
+
+## Modelos por tarea (consumo)
+
+Objetivo: reducir consumo y agilizar, reservando Opus para las tareas con reglas de negocio críticas (decisión del usuario, 2026-12-02).
+
+| Tareas | Develop y Testing | Cómo |
+|---|---|---|
+| T05 | Opus | Ya en marcha con Opus; no se cambia |
+| T06, T07, T11, T14, T15, T16 | Sonnet | `model: sonnet` en `.claude/agents/develop.md` y `testing.md` |
+| T08, T09, T10, T12, T13 | Opus | Parámetro `model: "opus"` al lanzar cada agente (el frontmatter se queda en Sonnet) |
+
+Pasos al cerrar T05 (antes de T06):
+1. El Orquestador cambia `model: inherit` → `model: sonnet` en los dos agentes y lo commitea.
+2. El usuario hace `/clear` y abre la nueva sesión del Orquestador con Sonnet (`/model sonnet`).
+
+Las pruebas de mutación de Testing (las más caras) se reservan para tareas que crean o modifican SQL (ver `.claude/agents/testing.md`).
 
 ## Decisiones
 
@@ -55,6 +71,7 @@ Estados: ⏳ Pendiente · 🔄 En curso · ✅ PASS · ⛔ Bloqueada · ✂️ R
 - 2026-12-02 — T04: en producción `service_role` no tiene privilegios sobre las tablas de `public` (42501), a diferencia de los stubs de `test:db`. El seed usa la clave secreta solo para Auth admin y Storage, y escribe `houses`/`house_photos` con la sesión del anfitrión a través de RLS (mínimo privilegio, sin migración). La app y los scripts no deben depender de privilegios de `service_role` sobre `public`.
 - 2026-12-02 — T04: seed ejecutado en producción: usuarios `anfitrion@alqueria.test` (host) e `inquilino@alqueria.test` (guest), 9 casas y 19 fotos. Observaciones no bloqueantes de Testing pendientes (ver [T04-seed](reviews/T04-seed.md)): `seed:check` no detecta casas ajenas al seed, comprobar el rol antes de actualizar un usuario existente y añadir `engines` (Node >= 22.18) en `package.json`.
 - 2026-12-02 — Acceso a Supabase de producción mediante el MCP oficial en modo solo lectura (`read_only=true`, ámbito local del usuario). Develop y Testing tienen sus herramientas de lectura; las migraciones las sigue aplicando el usuario en el SQL Editor. Confirmado: `service_role` no tiene privilegios sobre `public`.
+- 2026-12-02 — T05: confirmación de email desactivada en Supabase (Authentication → Email → "Confirm email" off); el registro inicia sesión al momento (decisión del usuario).
 - 2026-12-02 — Para T08: traducir SQLSTATE `23P01` (solape) y `23514` (capacidad/fecha) a mensajes comprensibles.
 
 ## Bloqueos

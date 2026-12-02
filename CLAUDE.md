@@ -36,7 +36,7 @@ App de **reservas de casas rurales** (tipo Airbnb, versión simple) con dos role
 ## Protocolo de trabajo
 
 1. **Elige la tarea**: la siguiente pendiente de `docs/SPEC.md` (sección 7), en orden. Márcala como `🔄 En curso` en `PROGRESS.md`.
-2. **Delega en `develop`** con un mensaje completo (el subagente no ve esta conversación):
+2. **Delega en `develop`** con un mensaje completo (el subagente no ve esta conversación). Usa para `develop` y `testing` el modelo que indique la sección «Modelos por tarea» de `PROGRESS.md`:
    - `TAREA`: id y nombre (p. ej. `T08 — Reservar`)
    - `CONTEXTO`: qué existe ya y qué archivos son relevantes
    - `REQUISITOS`: qué implementar, citando las reglas de SPEC por código (R-01, C-02…)

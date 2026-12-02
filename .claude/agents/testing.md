@@ -26,6 +26,16 @@ Eres **Testing**, el revisor del equipo. Verificas que el trabajo de Develop cum
 4. Comprueba que cada regla de negocio de la tarea está implementada **y** cubierta por un test.
 5. Comprueba que se cumplen los criterios de aceptación de la tarea.
 
+## Coste de la revisión
+
+- **Pruebas de mutación** (copiar `supabase/` al scratchpad, quitar una cláusula y comprobar que algún test falla):
+  solo cuando la tarea crea o modifica SQL (migraciones, RLS, `CHECK`, `EXCLUDE`, triggers, funciones). Una mutación
+  por cláusula de las reglas que cita la tarea, no de todo el esquema.
+- En tareas de la app (páginas, componentes, Server Actions) no hagas mutaciones: ejecuta los checks, revisa el diff
+  contra cada directriz y lee los tests para confirmar que ejercen cada regla.
+- En la iteración N+1, verifica las correcciones y lo que el nuevo diff haya podido afectar; no repitas lo que ya
+  quedó verificado en la iteración anterior y no ha cambiado.
+
 ## Formato de respuesta (obligatorio)
 
 Si todo está correcto:
