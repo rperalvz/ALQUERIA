@@ -54,6 +54,7 @@ Estados: ⏳ Pendiente · 🔄 En curso · ✅ PASS · ⛔ Bloqueada · ✂️ R
 - 2026-12-02 — T04: la descarga automática de fotos (Unsplash/Pexels sin clave de API) fue denegada; el usuario descargó 29 fotos de Pexels (licencia Pexels) a mano y las asignó de forma provisional. Sin autor/URL por foto. Se ajustarán más adelante.
 - 2026-12-02 — T04: en producción `service_role` no tiene privilegios sobre las tablas de `public` (42501), a diferencia de los stubs de `test:db`. El seed usa la clave secreta solo para Auth admin y Storage, y escribe `houses`/`house_photos` con la sesión del anfitrión a través de RLS (mínimo privilegio, sin migración). La app y los scripts no deben depender de privilegios de `service_role` sobre `public`.
 - 2026-12-02 — T04: seed ejecutado en producción: usuarios `anfitrion@alqueria.test` (host) e `inquilino@alqueria.test` (guest), 9 casas y 19 fotos. Observaciones no bloqueantes de Testing pendientes (ver [T04-seed](reviews/T04-seed.md)): `seed:check` no detecta casas ajenas al seed, comprobar el rol antes de actualizar un usuario existente y añadir `engines` (Node >= 22.18) en `package.json`.
+- 2026-12-02 — Acceso a Supabase de producción mediante el MCP oficial en modo solo lectura (`read_only=true`, ámbito local del usuario). Develop y Testing tienen sus herramientas de lectura; las migraciones las sigue aplicando el usuario en el SQL Editor. Confirmado: `service_role` no tiene privilegios sobre `public`.
 - 2026-12-02 — Para T08: traducir SQLSTATE `23P01` (solape) y `23514` (capacidad/fecha) a mensajes comprensibles.
 
 ## Bloqueos
