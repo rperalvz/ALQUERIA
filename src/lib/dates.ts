@@ -35,3 +35,24 @@ export function isValidIsoDate(value: string): boolean {
     date.getUTCDate() === day
   );
 }
+
+const MS_PER_DAY = 86_400_000;
+
+/** Milisegundos UTC de una fecha `AAAA-MM-DD` válida (medianoche UTC). */
+function isoDateToUtcMs(value: string): number {
+  const [year, month, day] = value.split("-").map(Number);
+  return Date.UTC(year ?? 0, (month ?? 1) - 1, day ?? 1);
+}
+
+/**
+ * Días de calendario de `from` a `to` (ambas `AAAA-MM-DD` válidas). Negativo si
+ * `to` es anterior. Se calcula en UTC, así que el cambio de hora no influye.
+ */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((isoDateToUtcMs(to) - isoDateToUtcMs(from)) / MS_PER_DAY);
+}
+
+/** Suma `days` días (puede ser negativo) a una fecha `AAAA-MM-DD` válida. */
+export function addDays(value: string, days: number): string {
+  return new Date(isoDateToUtcMs(value) + days * MS_PER_DAY).toISOString().slice(0, 10);
+}

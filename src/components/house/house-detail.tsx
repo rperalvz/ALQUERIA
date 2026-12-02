@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
+import { BookingPanel, BookingPanelFallback } from "@/components/booking/booking-panel";
 import { HouseInfo } from "@/components/house/house-info";
 import { PhotoGallery } from "@/components/house/photo-gallery";
 import { ReviewsSection } from "@/components/house/reviews-section";
@@ -50,6 +52,9 @@ export async function HouseDetailView({ params }: HouseDetailProps) {
     <div className="flex flex-col gap-8">
       <PhotoGallery title={house.title} photoPaths={house.photoPaths} supabaseUrl={supabaseUrl} />
       <HouseInfo house={house} hostName={lookupName(names, house.hostId)} />
+      <Suspense fallback={<BookingPanelFallback />}>
+        <BookingPanel house={house} />
+      </Suspense>
       <ReviewsSection reviews={reviews === null ? null : attachAuthorNames(reviews, names)} />
     </div>
   );

@@ -82,6 +82,11 @@ Fotos en Supabase Storage, bucket público `house-photos`, ruta `<house_id>/<n>.
 Filtros combinables en el catálogo: provincia · nº de personas (`max_guests >= n`) · precio máximo por noche ·
 mascotas · piscina · wifi · **disponibilidad entre dos fechas** (excluye casas con reservas `confirmed` solapadas).
 Los filtros viven en la URL (`?province=...&guests=...`) para que se puedan compartir.
+En los campos de fecha (filtro de disponibilidad y formulario de reserva) no se pueden elegir días imposibles:
+la entrada empieza en hoy y la salida en el día siguiente a la entrada (ayuda de UX; la validación del servidor se mantiene).
+
+*(Opcional, T17)* El precio pasa a ser un **rango mínimo–máximo** con un deslizador de dos tiradores y un
+mini histograma con cuántas casas hay en cada tramo de precio.
 
 ## 6. Estadísticas
 
@@ -93,6 +98,7 @@ Los filtros viven en la URL (`?province=...&guests=...`) para que se puedan comp
 ## 7. Tareas
 
 Cada tarea pasa por el bucle Develop → Testing hasta PASS. Rastro en `docs/reviews/`.
+Se ejecutan en el orden de la tabla (T17 va antes de T16).
 
 | # | Tarea | Criterio de aceptación principal |
 |---|---|---|
@@ -111,7 +117,8 @@ Cada tarea pasa por el bucle Develop → Testing hasta PASS. Rastro en `docs/rev
 | T13 | Estadísticas (sección 6) | Las canceladas excluidas; función de agregación testeada |
 | T14 | *(Opcional)* Subida de fotos por el anfitrión | Solo a carpetas de sus casas |
 | T15 | *(Opcional)* Editar casa | H-01 |
+| T17 | *(Opcional)* Filtro de precio con rango e histograma | Rango mín–máx en la URL (`min_price`/`max_price`); el histograma refleja los precios reales; funciona sin JavaScript |
 | T16 | Pulido final: README, verificación en incógnito, usuarios de prueba documentados | Checklist de entrega completa |
 
-**Orden de recorte si falta tiempo**: T14 → T15 → gráficas de T13 (dejar números) → panel de T13 (dejar solo stats por casa).
+**Orden de recorte si falta tiempo**: T17 → T14 → T15 → gráficas de T13 (dejar números) → panel de T13 (dejar solo stats por casa).
 **Nunca se recorta**: despliegue público, bucle con Testing, rastro de revisiones.

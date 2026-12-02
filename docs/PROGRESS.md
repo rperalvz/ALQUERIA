@@ -2,7 +2,7 @@
 
 Estado del desarrollo. Lo mantiene el **Orquestador**: se actualiza en el mismo commit que cierra cada tarea.
 
-**Tarea actual:** T08 — Reservar
+**Tarea actual:** T09 — Mis reservas + cancelar (guest)
 
 ## Tareas
 
@@ -17,7 +17,7 @@ Estados: ⏳ Pendiente · 🔄 En curso · ✅ PASS · ⛔ Bloqueada · ✂️ R
 | T05 | Auth con roles | ✅ PASS | 2 | [T05-auth-roles](reviews/T05-auth-roles.md) |
 | T06 | Catálogo + filtros | ✅ PASS | 1 | [T06-catalogo-filtros](reviews/T06-catalogo-filtros.md) |
 | T07 | Ficha de casa | ✅ PASS | 1 | [T07-ficha-casa](reviews/T07-ficha-casa.md) |
-| T08 | Reservar | ⏳ Pendiente | — | — |
+| T08 | Reservar | ✅ PASS | 1 | [T08-reservar](reviews/T08-reservar.md) |
 | T09 | Mis reservas + cancelar (guest) | ⏳ Pendiente | — | — |
 | T10 | Panel host: reservas + cancelar | ⏳ Pendiente | — | — |
 | T11 | Publicar casa | ⏳ Pendiente | — | — |
@@ -25,6 +25,7 @@ Estados: ⏳ Pendiente · 🔄 En curso · ✅ PASS · ⛔ Bloqueada · ✂️ R
 | T13 | Estadísticas | ⏳ Pendiente | — | — |
 | T14 | *(Opcional)* Subida de fotos | ⏳ Pendiente | — | — |
 | T15 | *(Opcional)* Editar casa | ⏳ Pendiente | — | — |
+| T17 | *(Opcional)* Filtro de precio con rango e histograma | ⏳ Pendiente | — | — |
 | T16 | Pulido final y entrega | ⏳ Pendiente | — | — |
 
 ## Modelos por tarea (consumo)
@@ -34,7 +35,7 @@ Objetivo: reducir consumo y agilizar, reservando Opus para las tareas con reglas
 | Tareas | Develop y Testing | Cómo |
 |---|---|---|
 | T05 | Opus | Ya en marcha con Opus; no se cambia |
-| T06, T07, T11, T14, T15, T16 | Sonnet | `model: sonnet` en `.claude/agents/develop.md` y `testing.md` |
+| T06, T07, T11, T14, T15, T16, T17 | Sonnet | `model: sonnet` en `.claude/agents/develop.md` y `testing.md` |
 | T08, T09, T10, T12, T13 | Opus | Parámetro `model: "opus"` al lanzar cada agente (el frontmatter se queda en Sonnet) |
 
 Pasos al cerrar T05 (antes de T06):
@@ -80,6 +81,11 @@ Las pruebas de mutación de Testing (las más caras) se reservan para tareas que
 - 2026-12-02 — T07: ficha pública en `/casas/[id]`; nombres de anfitrión y autores de valoraciones desde `profile_names`. La media/distribución está en `src/lib/reviews/stats.ts` (`computeReviewStats`), para reutilizarla en T13. Sin botón «Reservar» hasta T08.
 - 2026-12-02 — Deuda (T16): con `cacheComponents`, `/casas/abc` y los ids inexistentes muestran la UI «Casa no encontrada» con HTTP 200 + `noindex`, no con 404 real (Next 16.4 fija el 200 en el shell prerenderizado). Un 404 HTTP real exige validar/responder en `src/proxy.ts`. No incumple SPEC/DIRECTRICES; se decide en T16 si compensa. Observaciones menores de Testing para T16: envolver `not-found.tsx` en `<main>` y título «Casa no encontrada | Alquería»; test de `starShare(2, 3) === 67`.
 - 2026-12-02 — Para T08: traducir SQLSTATE `23P01` (solape) y `23514` (capacidad/fecha) a mensajes comprensibles.
+- 2026-12-02 — Feedback externo (aprobado por el usuario): (1) fechas encadenadas para no poder elegir días imposibles (entrada ≥ hoy, salida ≥ entrada + 1) con un componente cliente reutilizable. Va en T08, en el formulario de reserva y en el filtro del catálogo. (2) Filtro de precio con rango mín–máx, deslizador e histograma: nueva tarea opcional T17, antes de T16 y la primera en el orden de recorte. Bloquear en el calendario los días ya reservados queda fuera por ahora: exige un calendario propio y una función que exponga los rangos ocupados.
+- 2026-12-02 — T08 (aprobado por el usuario): máximo de 90 noches por reserva (`MAX_NIGHTS`, solo en la app). Evita bloquear una casa durante meses por un error de año y garantiza que el total cabe en `numeric(12,2)`. Si al cambiar la entrada la salida deja de ser válida, la salida se vacía en lugar de ajustarse sola.
+- 2026-12-02 — T08: el formulario de reserva está en la ficha (`BookingPanel` en su propio `<Suspense>`). El rol se decide en el servidor y el INSERT solo envía `house_id`, `check_in`, `check_out` y `guests`. El total mostrado es el que devuelve la BD. Lógica en `src/lib/bookings/` y fechas encadenadas en `src/components/dates/date-range-fields.tsx` (reutilizable en T09 y T12). Sin `revalidatePath`: si en T09 se cachea «Mis reservas», hay que revalidarla tras reservar.
+- 2026-12-02 — Deuda (T16): (1) error de prerender «unstable value `new Date()`» en `/`, que viene de T06: `todayMadrid()` en `src/components/catalog/catalog.tsx` se llama antes de leer cookies (posible arreglo: `connection()` antes). (2) `/registro` no admite `next`, así que el enlace «crea una cuenta» de la ficha no vuelve a ella. (3) El mensaje de `MAX_NIGHTS` muestra la fecha en ISO; usar `formatStayDate`. (4) Test de la conexión `onChange` → `reconcileCheckOut` en `DateRangeFields` (requiere entorno DOM). (5) Etiqueta del caso «R-05» en `supabase/tests/30_booking_flow.sql:266`, que también cae por R-06.
+- 2026-12-02 — Para T17: `FilterForm` no tiene tests; añadir un test de HTML al tocarlo.
 
 ## Bloqueos
 

@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { DateRangeFields } from "@/components/dates/date-range-fields";
 import { MAX_GUESTS_FILTER, MAX_PROVINCE_LENGTH, type CatalogFilters } from "@/lib/catalog/filters";
 
 type FilterFormProps = Readonly<{
@@ -123,34 +124,19 @@ export function FilterForm({ filters, provinces, today }: FilterFormProps) {
 
       <fieldset className="min-w-0">
         <legend className={labelClass}>Disponibilidad (indica entrada y salida)</legend>
-        <div className="grid gap-4 sm:grid-cols-2 lg:max-w-xl">
-          <div>
-            <label htmlFor="filter-check-in" className="mb-1 block text-xs text-stone-600">
-              Entrada
-            </label>
-            <input
-              id="filter-check-in"
-              name="check_in"
-              type="date"
-              min={today}
-              defaultValue={filters.dates?.checkIn ?? ""}
-              className={inputClass}
-            />
-          </div>
-          <div>
-            <label htmlFor="filter-check-out" className="mb-1 block text-xs text-stone-600">
-              Salida
-            </label>
-            <input
-              id="filter-check-out"
-              name="check_out"
-              type="date"
-              min={today}
-              defaultValue={filters.dates?.checkOut ?? ""}
-              className={inputClass}
-            />
-          </div>
-        </div>
+        {/* La key remonta las fechas cuando cambian los filtros de la URL (p. ej.
+            «Limpiar filtros»), para no conservar el estado anterior. */}
+        <DateRangeFields
+          key={`${filters.dates?.checkIn ?? ""}|${filters.dates?.checkOut ?? ""}`}
+          className="grid gap-4 sm:grid-cols-2 lg:max-w-xl"
+          today={today}
+          defaultCheckIn={filters.dates?.checkIn ?? ""}
+          defaultCheckOut={filters.dates?.checkOut ?? ""}
+          checkIn={{ id: "filter-check-in", name: "check_in", label: "Entrada" }}
+          checkOut={{ id: "filter-check-out", name: "check_out", label: "Salida" }}
+          labelClassName="block text-xs text-stone-600"
+          inputClassName={inputClass}
+        />
       </fieldset>
 
       <div className="flex flex-wrap items-center gap-3">

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isValidIsoDate, todayMadrid } from "@/lib/dates";
+import { addDays, daysBetween, isValidIsoDate, todayMadrid } from "@/lib/dates";
 
 describe("todayMadrid", () => {
   it("usa la fecha de Madrid, no la de UTC (verano, UTC+2)", () => {
@@ -26,5 +26,33 @@ describe("isValidIsoDate", () => {
     expect(isValidIsoDate("2027-1-1")).toBe(false);
     expect(isValidIsoDate("01/02/2027")).toBe(false);
     expect(isValidIsoDate("")).toBe(false);
+  });
+});
+
+describe("daysBetween", () => {
+  it("cuenta días de calendario, también entre meses y años", () => {
+    expect(daysBetween("2027-01-10", "2027-01-13")).toBe(3);
+    expect(daysBetween("2027-01-30", "2027-02-02")).toBe(3);
+    expect(daysBetween("2027-12-30", "2028-01-02")).toBe(3);
+    expect(daysBetween("2027-01-13", "2027-01-10")).toBe(-3);
+    expect(daysBetween("2027-01-10", "2027-01-10")).toBe(0);
+  });
+
+  it("tiene en cuenta los años bisiestos y no le afecta el cambio de hora", () => {
+    expect(daysBetween("2028-02-28", "2028-03-01")).toBe(2);
+    expect(daysBetween("2027-02-28", "2027-03-01")).toBe(1);
+    // Cambios de hora en Madrid: 28-03-2027 y 31-10-2027.
+    expect(daysBetween("2027-03-27", "2027-03-29")).toBe(2);
+    expect(daysBetween("2027-10-30", "2027-11-01")).toBe(2);
+  });
+});
+
+describe("addDays", () => {
+  it("suma y resta días cruzando meses, años y el 29 de febrero", () => {
+    expect(addDays("2027-01-31", 1)).toBe("2027-02-01");
+    expect(addDays("2027-12-31", 1)).toBe("2028-01-01");
+    expect(addDays("2028-02-28", 1)).toBe("2028-02-29");
+    expect(addDays("2028-03-01", -1)).toBe("2028-02-29");
+    expect(addDays("2027-03-01", -1)).toBe("2027-02-28");
   });
 });
