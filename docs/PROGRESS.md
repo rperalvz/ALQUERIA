@@ -2,7 +2,7 @@
 
 Estado del desarrollo. Lo mantiene el **Orquestador**: se actualiza en el mismo commit que cierra cada tarea.
 
-**Tarea actual:** T09 — Mis reservas + cancelar (guest)
+**Tarea actual:** T10 — Panel host: reservas + cancelar
 
 ## Tareas
 
@@ -18,8 +18,8 @@ Estados: ⏳ Pendiente · 🔄 En curso · ✅ PASS · ⛔ Bloqueada · ✂️ R
 | T06 | Catálogo + filtros | ✅ PASS | 1 | [T06-catalogo-filtros](reviews/T06-catalogo-filtros.md) |
 | T07 | Ficha de casa | ✅ PASS | 1 | [T07-ficha-casa](reviews/T07-ficha-casa.md) |
 | T08 | Reservar | ✅ PASS | 1 | [T08-reservar](reviews/T08-reservar.md) |
-| T09 | Mis reservas + cancelar (guest) | ⏳ Pendiente | — | — |
-| T10 | Panel host: reservas + cancelar | ⏳ Pendiente | — | — |
+| T09 | Mis reservas + cancelar (guest) | ✅ PASS | 1 | [T09-mis-reservas-cancelar](reviews/T09-mis-reservas-cancelar.md) |
+| T10 | Panel host: reservas + cancelar | 🔄 En curso | — | — |
 | T11 | Publicar casa | ⏳ Pendiente | — | — |
 | T12 | Valorar estancia | ⏳ Pendiente | — | — |
 | T13 | Estadísticas | ⏳ Pendiente | — | — |
@@ -86,6 +86,12 @@ Las pruebas de mutación de Testing (las más caras) se reservan para tareas que
 - 2026-12-02 — T08: el formulario de reserva está en la ficha (`BookingPanel` en su propio `<Suspense>`). El rol se decide en el servidor y el INSERT solo envía `house_id`, `check_in`, `check_out` y `guests`. El total mostrado es el que devuelve la BD. Lógica en `src/lib/bookings/` y fechas encadenadas en `src/components/dates/date-range-fields.tsx` (reutilizable en T09 y T12). Sin `revalidatePath`: si en T09 se cachea «Mis reservas», hay que revalidarla tras reservar.
 - 2026-12-02 — Deuda (T16): (1) error de prerender «unstable value `new Date()`» en `/`, que viene de T06: `todayMadrid()` en `src/components/catalog/catalog.tsx` se llama antes de leer cookies (posible arreglo: `connection()` antes). (2) `/registro` no admite `next`, así que el enlace «crea una cuenta» de la ficha no vuelve a ella. (3) El mensaje de `MAX_NIGHTS` muestra la fecha en ISO; usar `formatStayDate`. (4) Test de la conexión `onChange` → `reconcileCheckOut` en `DateRangeFields` (requiere entorno DOM). (5) Etiqueta del caso «R-05» en `supabase/tests/30_booking_flow.sql:266`, que también cae por R-06.
 - 2026-12-02 — Para T17: `FilterForm` no tiene tests; añadir un test de HTML al tocarlo.
+- 2026-12-02 — T09 y T10 seguidas sin intervención del usuario (decisión del usuario). Cada una tiene su bucle con Testing y su commit, sin push.
+- 2026-12-02 — T10/P-01 (decisión del usuario): el anfitrión ve el nombre del inquilino de las reservas de sus casas, y nadie más lo ve. Requiere una migración que amplía `private.visible_profile_names()`/`profile_names` según `auth.uid()`. Develop la prueba en local (`test:db`) y el usuario la aplica en el SQL Editor antes de subir.
+- 2026-12-02 — T09, T10 y T11 seguidas sin intervención del usuario (decisión del usuario), con un commit por tarea. El usuario sube al terminar T11, después de aplicar la migración de T10.
+- 2026-12-02 — T11 (decisiones del usuario): (1) se publica sin fotos; el catálogo y la ficha muestran una imagen genérica si la casa no tiene fotos, y la subida sigue en T14. (2) Provincia como lista cerrada de las 50 provincias más Ceuta y Melilla, con los nombres del seed («Girona», «Navarra», «Valencia»…).
+- 2026-12-02 — T09: `/mis-reservas` agrupa las reservas en Próximas, En curso y pasadas y Canceladas. La lógica está en `src/lib/bookings/my-bookings.ts` y `cancel.ts`: comprobación previa con `canCancel` y luego `rpc("cancel_booking")`. Tras cancelar se redirige a `?cancelada=<id>` para mostrar el aviso. La tarjeta (`BookingItem`) tiene un hueco `actions` para «Valorar» en T12.
+- 2026-12-02 — Deuda (T16): el botón «Cancelar reserva» necesita JavaScript para el paso de confirmación; se podría resolver con `<details>` o `<dialog>`. El aviso `?cancelada=` sigue visible al recargar.
 
 ## Bloqueos
 

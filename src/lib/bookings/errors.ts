@@ -1,7 +1,8 @@
 /**
- * Traducción de los errores al crear una reserva a mensajes comprensibles
- * (D-07). Los SQLSTATE los lanzan las restricciones, triggers y políticas de
- * `public.bookings` (supabase/migrations/):
+ * Traducción de los errores al crear (y, más abajo, al cancelar) una reserva a
+ * mensajes comprensibles (D-07). Al crear, los SQLSTATE los lanzan las
+ * restricciones, triggers y políticas de `public.bookings`
+ * (supabase/migrations/):
  *
  *   23P01 → bookings_no_overlap (R-01): fechas ya reservadas.
  *   23514 → CHECK bookings_check_out_after_check_in (R-02), trigger
@@ -89,5 +90,56 @@ export function bookingErrorMessage(error: DbErrorLike): BookingErrorResult {
       return { message: BOOKING_MESSAGES.sessionExpired };
     default:
       return { message: BOOKING_MESSAGES.generic };
+  }
+}
+
+/**
+ * Mensajes al cancelar una reserva (T09, C-01..C-04). Los SQLSTATE los lanza
+ * `public.cancel_booking(booking_id)`:
+ *
+ *   28000 → sin sesión.
+ *   P0002 → la reserva no existe.
+ *   42501 → ni inquilino de la reserva ni anfitrión de la casa (C-01).
+ *   55000 → ya cancelada, o la entrada no es posterior a hoy (C-02).
+ */
+export const CANCEL_MESSAGES = {
+  signInRequired: "Inicia sesión con tu cuenta de inquilino para cancelar la reserva.",
+  sessionExpired: "Tu sesión ha caducado. Vuelve a iniciar sesión para cancelar la reserva.",
+  profileUnavailable: "No se pudo comprobar tu sesión. Recarga la página e inténtalo de nuevo.",
+  onlyGuests: "Solo los inquilinos pueden cancelar reservas desde «Mis reservas».",
+  notFound: "No hemos encontrado esa reserva entre las tuyas. Recarga la página para ver tus reservas.",
+  forbidden:
+    "No puedes cancelar esta reserva: solo la pueden cancelar quien la hizo o el anfitrión de la casa.",
+  alreadyCancelled: "Esta reserva ya estaba cancelada. Recarga la página para ver su estado.",
+  alreadyStarted:
+    "Esta reserva ya no se puede cancelar: solo se cancelan las reservas cuya fecha de entrada es posterior a hoy.",
+  generic: "No se pudo cancelar la reserva. Inténtalo de nuevo en unos minutos.",
+} as const;
+
+/** Traduce el error de la base de datos al cancelar una reserva. */
+export function cancelErrorMessage(error: DbErrorLike): string {
+  const lower = (error.message ?? "").toLowerCase();
+
+  switch (error.code) {
+    case "28000":
+      return CANCEL_MESSAGES.signInRequired;
+    case "P0002":
+      return CANCEL_MESSAGES.notFound;
+    case "42501":
+      return CANCEL_MESSAGES.forbidden;
+    case "55000":
+      if (lower.includes("ya está cancelada")) {
+        return CANCEL_MESSAGES.alreadyCancelled;
+      }
+      if (lower.includes("posterior a hoy")) {
+        return CANCEL_MESSAGES.alreadyStarted;
+      }
+      return CANCEL_MESSAGES.generic;
+    // PostgREST: JWT caducado o no válido.
+    case "PGRST301":
+    case "PGRST303":
+      return CANCEL_MESSAGES.sessionExpired;
+    default:
+      return CANCEL_MESSAGES.generic;
   }
 }

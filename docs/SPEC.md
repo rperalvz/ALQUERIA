@@ -75,7 +75,7 @@ Fotos en Supabase Storage, bucket público `house-photos`, ruta `<house_id>/<n>.
 ### Perfiles
 | Código | Regla | Garantía |
 |---|---|---|
-| P-01 | Un visitante no puede listar los perfiles (nombre y rol de todos los usuarios). Solo se expone el nombre visible que haga falta (anfitrión de una casa, autor de una valoración); cada usuario lee su propio perfil completo. *Provisional: se revisará para dejarlo definitivo.* | RLS / vista o función con columnas mínimas |
+| P-01 | Un visitante no puede listar los perfiles (nombre y rol de todos los usuarios). Solo se expone el nombre visible que haga falta (anfitrión de una casa, autor de una valoración y, solo para el anfitrión de la casa, el inquilino de cada reserva); cada usuario lee su propio perfil completo. *Provisional: se revisará para dejarlo definitivo.* | RLS / vista o función con columnas mínimas |
 
 ## 5. Búsqueda y filtros
 

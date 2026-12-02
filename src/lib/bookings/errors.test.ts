@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { BOOKING_MESSAGES, bookingErrorMessage } from "@/lib/bookings/errors";
+import {
+  BOOKING_MESSAGES,
+  CANCEL_MESSAGES,
+  bookingErrorMessage,
+  cancelErrorMessage,
+} from "@/lib/bookings/errors";
 
 // Mensajes reales de Postgres para las restricciones y triggers de bookings.
 describe("bookingErrorMessage", () => {
@@ -82,5 +87,54 @@ describe("bookingErrorMessage", () => {
       message: BOOKING_MESSAGES.generic,
     });
     expect(bookingErrorMessage({})).toEqual({ message: BOOKING_MESSAGES.generic });
+  });
+});
+
+describe("cancelErrorMessage", () => {
+  it("28000: sin sesión", () => {
+    expect(
+      cancelErrorMessage({ code: "28000", message: "Debes iniciar sesión para cancelar una reserva" }),
+    ).toBe(CANCEL_MESSAGES.signInRequired);
+  });
+
+  it("P0002: la reserva no existe", () => {
+    expect(cancelErrorMessage({ code: "P0002", message: "La reserva no existe" })).toBe(
+      CANCEL_MESSAGES.notFound,
+    );
+  });
+
+  it("42501 (C-01): no es su reserva ni su casa", () => {
+    expect(
+      cancelErrorMessage({ code: "42501", message: "No tienes permiso para cancelar esta reserva" }),
+    ).toBe(CANCEL_MESSAGES.forbidden);
+  });
+
+  it("55000 (C-02): ya cancelada o ya empezada, cada una con su mensaje", () => {
+    expect(cancelErrorMessage({ code: "55000", message: "La reserva ya está cancelada" })).toBe(
+      CANCEL_MESSAGES.alreadyCancelled,
+    );
+    expect(
+      cancelErrorMessage({
+        code: "55000",
+        message: "Solo se pueden cancelar reservas cuya fecha de entrada sea posterior a hoy",
+      }),
+    ).toBe(CANCEL_MESSAGES.alreadyStarted);
+    expect(cancelErrorMessage({ code: "55000", message: "otra cosa" })).toBe(CANCEL_MESSAGES.generic);
+  });
+
+  it("JWT caducado o no válido: pide volver a iniciar sesión", () => {
+    expect(cancelErrorMessage({ code: "PGRST301", message: "JWT expired" })).toBe(
+      CANCEL_MESSAGES.sessionExpired,
+    );
+    expect(cancelErrorMessage({ code: "PGRST303", message: "JWT invalid" })).toBe(
+      CANCEL_MESSAGES.sessionExpired,
+    );
+  });
+
+  it("cualquier otro error (o sin código): mensaje genérico sin detalles internos", () => {
+    expect(cancelErrorMessage({ code: "XX000", message: "internal error at foo.c" })).toBe(
+      CANCEL_MESSAGES.generic,
+    );
+    expect(cancelErrorMessage({})).toBe(CANCEL_MESSAGES.generic);
   });
 });

@@ -28,3 +28,14 @@ export type BookingFormState =
 export const INITIAL_BOOKING_STATE: BookingFormState = { status: "idle" };
 
 export const BOOKING_FIELDS: readonly BookingField[] = ["checkIn", "checkOut", "guests"];
+
+/**
+ * Estado que devuelve la Server Action de cancelar a `useActionState`. No hay
+ * estado de éxito: al cancelar, la action redirige a «Mis reservas» con el
+ * aviso de éxito (la reserva cambia de sección y este formulario desaparece).
+ */
+export type CancelBookingFormState =
+  | Readonly<{ status: "idle" }>
+  | Readonly<{ status: "error"; message: string }>;
+
+export const INITIAL_CANCEL_STATE: CancelBookingFormState = { status: "idle" };
