@@ -10,7 +10,7 @@ Estados: ⏳ Pendiente · 🔄 En curso · ✅ PASS · ⛔ Bloqueada · ✂️ R
 
 | # | Tarea | Estado | Iteraciones | Revisión |
 |---|---|---|---|---|
-| T01 | Setup: Next.js + TS + Tailwind + ESLint + Vitest + Husky/commitlint | ⏳ Pendiente | — | — |
+| T01 | Setup: Next.js + TS + Tailwind + ESLint + Vitest + Husky/commitlint | 🔄 En curso | 1 | [T01-setup](reviews/T01-setup.md) |
 | T02 | Supabase + primer despliegue en Vercel | ⏳ Pendiente | — | — |
 | T03 | Esquema + RLS + restricciones | ⏳ Pendiente | — | — |
 | T04 | Seed: casas, fotos, usuarios de prueba | ⏳ Pendiente | — | — |
