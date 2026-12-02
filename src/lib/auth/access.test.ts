@@ -12,6 +12,18 @@ import {
   safeRedirectPath,
 } from "@/lib/auth/access";
 
+// Rutas que, tras normalizar los segmentos de punto, se convierten en una URL
+// de protocolo relativo ("//evil.com").
+const DOT_SEGMENT_ATTACKS = [
+  "/.//evil.com",
+  "/..//evil.com",
+  "/a/..//evil.com",
+  "/%2e//evil.com",
+  "/%2e%2e//evil.com",
+  "/%2E%2E//evil.com",
+  "/././/evil.com/anfitrion?x=1",
+] as const;
+
 describe("homePathForRole", () => {
   it("lleva al anfitrión a su panel y al inquilino a sus reservas", () => {
     expect(homePathForRole("host")).toBe(HOST_HOME_PATH);
@@ -103,6 +115,19 @@ describe("safeRedirectPath", () => {
     expect(safeRedirectPath(`/${"a".repeat(2048)}`)).toBeNull();
   });
 
+  it.each(DOT_SEGMENT_ATTACKS)(
+    "rechaza %s (se normalizaría a protocolo relativo)",
+    (value) => {
+      expect(safeRedirectPath(value)).toBeNull();
+    },
+  );
+
+  it("nunca devuelve una ruta de protocolo relativo", () => {
+    for (const value of DOT_SEGMENT_ATTACKS) {
+      expect(safeRedirectPath(value)?.startsWith("//") ?? false).toBe(false);
+    }
+  });
+
   it("mantiene codificados los caracteres que podrían formar otro host", () => {
     expect(safeRedirectPath("/%2F%2Fevil.com")).toBe("/%2F%2Fevil.com");
   });
@@ -112,6 +137,10 @@ describe("loginPathFor", () => {
   it("añade la ruta de vuelta codificada", () => {
     expect(loginPathFor("/anfitrion")).toBe(`${LOGIN_PATH}?next=%2Fanfitrion`);
     expect(loginPathFor("/mis-reservas?x=1")).toBe(`${LOGIN_PATH}?next=%2Fmis-reservas%3Fx%3D1`);
+  });
+
+  it.each(DOT_SEGMENT_ATTACKS)("no añade la vuelta %s", (value) => {
+    expect(loginPathFor(value)).toBe(LOGIN_PATH);
   });
 
   it("no añade una vuelta insegura ni la portada", () => {
@@ -137,6 +166,11 @@ describe("resolvePostLoginPath", () => {
   it("ignora una vuelta externa (open redirect)", () => {
     expect(resolvePostLoginPath("https://evil.com", "host")).toBe(HOST_HOME_PATH);
     expect(resolvePostLoginPath("//evil.com", "guest")).toBe(GUEST_HOME_PATH);
+  });
+
+  it.each(DOT_SEGMENT_ATTACKS)("ignora la vuelta %s (va al panel del rol)", (value) => {
+    expect(resolvePostLoginPath(value, "host")).toBe(HOST_HOME_PATH);
+    expect(resolvePostLoginPath(value, "guest")).toBe(GUEST_HOME_PATH);
   });
 
   it("no manda a un rol a la zona del otro", () => {

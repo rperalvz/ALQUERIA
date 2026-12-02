@@ -2,7 +2,7 @@
 
 Estado del desarrollo. Lo mantiene el **Orquestador**: se actualiza en el mismo commit que cierra cada tarea.
 
-**Tarea actual:** T05 — Auth con roles
+**Tarea actual:** T06 — Catálogo + filtros
 
 ## Tareas
 
@@ -14,7 +14,7 @@ Estados: ⏳ Pendiente · 🔄 En curso · ✅ PASS · ⛔ Bloqueada · ✂️ R
 | T02 | Supabase + primer despliegue en Vercel | ✅ PASS | 2 | [T02-supabase-vercel](reviews/T02-supabase-vercel.md) |
 | T03 | Esquema + RLS + restricciones | ✅ PASS | 2 | [T03-esquema-rls](reviews/T03-esquema-rls.md) |
 | T04 | Seed: casas, fotos, usuarios de prueba | ✅ PASS | 2 | [T04-seed](reviews/T04-seed.md) |
-| T05 | Auth con roles | 🔄 En curso | 1 | [T05-auth-roles](reviews/T05-auth-roles.md) |
+| T05 | Auth con roles | ✅ PASS | 2 | [T05-auth-roles](reviews/T05-auth-roles.md) |
 | T06 | Catálogo + filtros | ⏳ Pendiente | — | — |
 | T07 | Ficha de casa | ⏳ Pendiente | — | — |
 | T08 | Reservar | ⏳ Pendiente | — | — |
@@ -72,6 +72,7 @@ Las pruebas de mutación de Testing (las más caras) se reservan para tareas que
 - 2026-12-02 — T04: seed ejecutado en producción: usuarios `anfitrion@alqueria.test` (host) e `inquilino@alqueria.test` (guest), 9 casas y 19 fotos. Observaciones no bloqueantes de Testing pendientes (ver [T04-seed](reviews/T04-seed.md)): `seed:check` no detecta casas ajenas al seed, comprobar el rol antes de actualizar un usuario existente y añadir `engines` (Node >= 22.18) en `package.json`.
 - 2026-12-02 — Acceso a Supabase de producción mediante el MCP oficial en modo solo lectura (`read_only=true`, ámbito local del usuario). Develop y Testing tienen sus herramientas de lectura; las migraciones las sigue aplicando el usuario en el SQL Editor. Confirmado: `service_role` no tiene privilegios sobre `public`.
 - 2026-12-02 — T05: confirmación de email desactivada en Supabase (Authentication → Email → "Confirm email" off); el registro inicia sesión al momento (decisión del usuario).
+- 2026-12-02 — T05/P-01: `profiles` solo la lee su dueño; los nombres visibles (anfitrión con casas, autor de valoraciones) se leen de la vista `public.profile_names` (id, full_name) sobre `private.visible_profile_names()` (SECURITY DEFINER, esquema no expuesto). Para T06/T07/T12: leer nombres con `profile_names` y `.in("id", ids)`; PostgREST no puede hacer el embed `profiles(full_name)` sobre la vista. Rol equivocado → aviso 403 con HTTP 200 (contenido nunca enviado).
 - 2026-12-02 — Para T08: traducir SQLSTATE `23P01` (solape) y `23514` (capacidad/fecha) a mensajes comprensibles.
 
 ## Bloqueos

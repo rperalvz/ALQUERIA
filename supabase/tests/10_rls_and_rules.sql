@@ -1002,6 +1002,13 @@ select tests.ok(
   'P-01: la función SECURITY DEFINER vive en el esquema private con search_path vacío'
 );
 select tests.ok(
+  not has_schema_privilege('anon', 'private', 'usage')
+  and not has_schema_privilege('authenticated', 'private', 'usage')
+  and not has_schema_privilege('anon', 'private', 'create')
+  and not has_schema_privilege('authenticated', 'private', 'create'),
+  'P-01: anon y authenticated no tienen USAGE ni CREATE sobre el esquema private'
+);
+select tests.ok(
   has_table_privilege('anon', 'public.profile_names', 'select')
   and not has_table_privilege('anon', 'public.profile_names', 'insert')
   and not has_table_privilege('authenticated', 'public.profile_names', 'update')
@@ -1070,6 +1077,22 @@ select tests.ok(
 select tests.throws(
   $$select role from public.profile_names$$,
   '42703', 'P-01: profile_names no expone el rol'
+);
+
+-- T03 "solo se edita el nombre propio", sin depender de la política de SELECT:
+-- un UPDATE con WHERE sobre una fila ajena ya lo bloquea la lectura propia de
+-- P-01, pero un UPDATE sin WHERE solo lo frena la política de UPDATE.
+select tests.lives(
+  $$update public.profiles set full_name = 'Hackeado'$$,
+  'profiles: un UPDATE sin WHERE no da error...'
+);
+select tests.logout();
+select tests.ok(
+  (select full_name from public.profiles where id = tests.id('guest3')) = 'Hackeado'
+  and (select count(*) from public.profiles where full_name = 'Hackeado') = 1
+  and (select full_name from public.profiles where id = tests.id('host1')) = 'Hugo Host'
+  and (select full_name from public.profiles where id = tests.id('guest1')) = 'Gema G.',
+  '...pero solo cambia el perfil propio (la política de UPDATE protege los ajenos)'
 );
 
 -- Las políticas de T03 que leen el perfil propio siguen funcionando

@@ -22,9 +22,10 @@
 --     eso la lectura de nombres ajenos pasa por private.visible_profile_names(),
 --     SECURITY DEFINER (lee profiles saltándose RLS) pero limitada a devolver
 --     id y full_name de los perfiles visibles.
---   * La función vive en el esquema `private`, que PostgREST no expone: no se
---     puede llamar por la API (recomendación de Supabase para funciones
---     SECURITY DEFINER) y solo se usa a través de la vista.
+--   * La función vive en el esquema `private`, que PostgREST no expone y sobre
+--     el que anon/authenticated no tienen USAGE: no se puede llamar por la API
+--     (recomendación de Supabase para funciones SECURITY DEFINER) y solo se
+--     usa a través de la vista.
 --
 -- Políticas de T03 que consultan profiles (houses, house_photos y bookings)
 -- solo leen el perfil del propio usuario (`p.id = auth.uid()` o
@@ -61,10 +62,12 @@ create schema if not exists private;
 comment on schema private is
   'Funciones internas. No añadir a los "Exposed schemas" de la API de Supabase.';
 
+-- Nadie salvo el propietario usa el esquema: sin USAGE, anon y authenticated
+-- no pueden referenciar por nombre nada de `private` (tampoco funciones que se
+-- añadan en el futuro). La vista public.profile_names sigue funcionando porque
+-- guarda la referencia a la función ya resuelta (por OID): al consultarla solo
+-- se comprueba el privilegio EXECUTE sobre la función.
 revoke all on schema private from public;
--- USAGE es necesario para que la vista security_invoker pueda llamar a la
--- función con los permisos de anon/authenticated.
-grant usage on schema private to anon, authenticated;
 
 -- -----------------------------------------------------------------------------
 -- 3. Nombres visibles: anfitriones con casa y autores de valoraciones

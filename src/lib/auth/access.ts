@@ -75,24 +75,33 @@ function hasControlCharacters(value: string): boolean {
 }
 
 /**
+ * ¿Tiene `value` la forma de una ruta interna? Empieza por una sola "/", sin
+ * barras invertidas (los navegadores las tratan como "/") ni caracteres de
+ * control.
+ */
+function looksLikeInternalPath(value: string): boolean {
+  return (
+    value.length > 0 &&
+    value.length <= MAX_REDIRECT_LENGTH &&
+    value.startsWith("/") &&
+    !value.startsWith("//") &&
+    !value.includes("\\") &&
+    !hasControlCharacters(value)
+  );
+}
+
+/**
  * Devuelve `value` si es una ruta interna segura para redirigir después de
  * iniciar sesión, o `null` si no lo es (evita redirecciones abiertas).
  *
  * Solo acepta rutas absolutas del propio sitio ("/algo?x=1#y"). Rechaza URLs
  * con protocolo, rutas de protocolo relativo ("//evil.com"), barras invertidas
- * (los navegadores las tratan como "/") y caracteres de control.
+ * y caracteres de control. Las reglas se aplican ANTES y DESPUÉS de normalizar
+ * la ruta: los segmentos de punto pueden convertir una ruta inocente en una de
+ * protocolo relativo ("/.//evil.com" o "/%2e%2e//evil.com" → "//evil.com").
  */
 export function safeRedirectPath(value: unknown): string | null {
-  if (typeof value !== "string") {
-    return null;
-  }
-  if (value.length === 0 || value.length > MAX_REDIRECT_LENGTH) {
-    return null;
-  }
-  if (!value.startsWith("/") || value.startsWith("//")) {
-    return null;
-  }
-  if (value.includes("\\") || hasControlCharacters(value)) {
+  if (typeof value !== "string" || !looksLikeInternalPath(value)) {
     return null;
   }
 
@@ -105,7 +114,9 @@ export function safeRedirectPath(value: unknown): string | null {
   if (url.origin !== INTERNAL_ORIGIN) {
     return null;
   }
-  return `${url.pathname}${url.search}${url.hash}`;
+
+  const normalized = `${url.pathname}${url.search}${url.hash}`;
+  return looksLikeInternalPath(normalized) ? normalized : null;
 }
 
 /** URL de login que, tras entrar, vuelve a `returnTo` (si es segura). */

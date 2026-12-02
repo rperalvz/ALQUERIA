@@ -63,3 +63,43 @@ Observaciones no bloqueantes:
 
 No he modificado ningún archivo del repo. Un archivo de prueba temporal en src/lib/auth/ se creó y se borró enseguida; `git status` está igual que al empezar. El servidor local que levanté está parado.
 ```
+
+## Iteración 2 — PASS
+
+```
+VEREDICTO: PASS
+Tarea: T05 — Auth con roles + P-01 (iteración 2)
+Checks: lint ✔ typecheck ✔ test ✔ (174) build ✔ test:db ✔ (158)
+Reglas verificadas: P-01 ✔ · URL de vuelta protegida contra open redirect ✔ · T03 "solo se edita el nombre propio" ✔ · D-01 ✔ D-02 ✔ D-03 ✔ D-04 ✔ D-05 ✔ D-06 ✔ D-07 ✔ D-08 ✔
+
+Los tres fallos de la iteración 1 están corregidos:
+
+1. Open redirect (src/lib/auth/access.ts).
+   - `safeRedirectPath` aplica `looksLikeInternalPath` antes y después de normalizar.
+   - Mutación en una copia temporal del código: devolver `normalized` sin la comprobación final. Fallan 22 tests de access.test.ts (safeRedirectPath, loginPathFor y resolvePostLoginPath con `DOT_SEGMENT_ATTACKS`). Mutación matada.
+   - Probé más variantes contra el código corregido: `/%2e%2e/%2fevil.com`, `/x/..%2f/evil.com`, `/%2F/evil.com`, `/..%5C/evil.com`, `/.%2F%2Fevil.com` y `/a/b/../..//evil.com`. O se rechazan o se quedan en rutas internas con una sola `/` inicial y los caracteres codificados, que son del mismo origen.
+   - `resolvePostLoginPath` sigue aplicando la decisión por rol sobre la ruta normalizada. Por ejemplo, `/./anfitrion` lleva a un guest a `/mis-reservas`.
+   - Con `next start` en local: `/login?next=/.//evil.com` y `?next=/%2e%2e//evil.com` dan `value=""`, y `?next=/anfitrion` se conserva. Un visitante en `/anfitrion` sigue recibiendo un 307 a `/login?next=%2Fanfitrion`.
+
+2. UPDATE sin WHERE (supabase/tests/10_rls_and_rules.sql:1082-1096).
+   - Mutación: dejar la política de UPDATE de T03 en `using (true) with check (true)`. Matada en "...pero solo cambia el perfil propio (la política de UPDATE protege los ajenos)".
+   - La aserción se ejecuta como guest3, y las comprobaciones posteriores no dependen del nombre de guest3. No rompe nada.
+
+3. USAGE sobre `private` (supabase/migrations/20261202130000_profiles_privacy.sql:65-70).
+   - El GRANT innecesario se ha quitado y el comentario ya es correcto.
+   - Mutaciones: volver a añadir `grant usage on schema private to anon, authenticated` y sustituir el revoke por `grant usage on schema private to public`. Las dos quedan matadas por "P-01: anon y authenticated no tienen USAGE ni CREATE sobre el esquema private".
+   - anon y authenticated siguen leyendo `profile_names` sin USAGE: los tests de lectura del nombre del anfitrión y del autor siguen en verde.
+
+Los dos cambios extra de src/lib/auth/schemas.ts son correctos:
+- `next: z.string().max(2048).optional().catch(undefined)`: un `next` demasiado largo o que no es texto se ignora en vez de bloquear el login. Es seguro porque `resolvePostLoginPath` sigue decidiendo la redirección. Hay tests para los dos casos.
+- El límite de 72 bytes UTF-8 de la contraseña de registro, vía `utf8Length` + `refine`, está bien planteado. La condición `length > 72 || bytes <= 72` evita mostrar dos mensajes a la vez. También cubre emojis, que en JS cuentan como 2 caracteres y ocupan 4 bytes. Tests en el límite: 36 "ñ" (72 bytes) se aceptan y 37 se rechazan con el mensaje propio.
+
+Nada más de lo verificado en la iteración 1 está afectado por este diff. Lo no modificado no lo he repetido: páginas, RoleGate, proxy, actions, el 403 sin enviar contenido protegido y el resto de mutaciones de P-01.
+
+Observaciones no bloqueantes (para más adelante):
+- La contraseña del login sigue limitada a 72 caracteres, no a 72 bytes. No tiene impacto porque no puede existir una cuenta con una contraseña más larga.
+- `profile_names` recorre todos los perfiles en cada consulta. Va bien con este volumen; conviene revisarlo cuando P-01 deje de ser provisional.
+- Recordatorio: la migración 20261202130000_profiles_privacy.sql aún no está aplicada en producción. El usuario debe aplicarla en el SQL Editor.
+
+No he modificado el repo: `git status` muestra solo los 6 archivos de Develop. Las copias temporales del scratchpad están borradas y el servidor local que levanté (puerto 3458) está parado. Había otro `next-server` lanzado hace horas (PID 111935) que no es mío y no lo he tocado.
+```

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { readFormFields, signInSchema, signUpSchema } from "@/lib/auth/schemas";
+import { readFormFields, signInSchema, signUpSchema, utf8Length } from "@/lib/auth/schemas";
 
 const VALID_SIGN_UP = {
   email: "ana@example.com",
@@ -83,6 +83,16 @@ describe("signUpSchema", () => {
     );
   });
 
+  it("limita la contraseña a 72 bytes (las tildes ocupan 2)", () => {
+    expect(utf8Length("ñ")).toBe(2);
+    expect(signUpSchema.safeParse({ ...VALID_SIGN_UP, password: "ñ".repeat(36) }).success).toBe(
+      true,
+    );
+    expect(signUpErrors({ ...VALID_SIGN_UP, password: "ñ".repeat(37) }).password).toMatch(
+      /demasiado larga/,
+    );
+  });
+
   it("rechaza valores que no son texto (p. ej. archivos)", () => {
     const file = new File(["x"], "x.txt");
     expect(signUpSchema.safeParse({ ...VALID_SIGN_UP, fullName: file }).success).toBe(false);
@@ -107,11 +117,13 @@ describe("signInSchema", () => {
     }
   });
 
-  it("acota la longitud de la vuelta", () => {
+  it("ignora una vuelta demasiado larga o que no es texto, sin fallar", () => {
     expect(
-      signInSchema.safeParse({ email: "a@b.es", password: "x", next: `/${"a".repeat(2048)}` })
-        .success,
-    ).toBe(false);
+      signInSchema.parse({ email: "a@b.es", password: "x", next: `/${"a".repeat(2048)}` }).next,
+    ).toBeUndefined();
+    expect(
+      signInSchema.parse({ email: "a@b.es", password: "x", next: new File([], "x") }).next,
+    ).toBeUndefined();
   });
 });
 

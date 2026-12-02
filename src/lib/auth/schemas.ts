@@ -29,6 +29,11 @@ const emailField = z
   .max(EMAIL_MAX_LENGTH, { error: "El email es demasiado largo." })
   .pipe(z.email({ error: "Escribe un email válido (por ejemplo, nombre@dominio.com)." }));
 
+/** Longitud en bytes UTF-8 (la que limita Supabase Auth para la contraseña). */
+export function utf8Length(value: string): number {
+  return new TextEncoder().encode(value).length;
+}
+
 export const signInSchema = z.object({
   email: emailField,
   password: z
@@ -37,9 +42,10 @@ export const signInSchema = z.object({
     .max(PASSWORD_MAX_LENGTH, {
       error: `La contraseña no puede tener más de ${PASSWORD_MAX_LENGTH} caracteres.`,
     }),
-  // Página a la que volver tras entrar. Aquí solo se acota; la decisión de si
-  // es segura la toma resolvePostLoginPath() (src/lib/auth/access.ts).
-  next: z.string().max(NEXT_MAX_LENGTH).optional(),
+  // Página a la que volver tras entrar. Aquí solo se acota y, si no es válida,
+  // se ignora (no es culpa del usuario); la decisión de si es segura la toma
+  // resolvePostLoginPath() (src/lib/auth/access.ts).
+  next: z.string().max(NEXT_MAX_LENGTH).optional().catch(undefined),
 });
 
 export type SignInInput = z.infer<typeof signInSchema>;
@@ -53,7 +59,18 @@ export const signUpSchema = z.object({
     })
     .max(PASSWORD_MAX_LENGTH, {
       error: `La contraseña no puede tener más de ${PASSWORD_MAX_LENGTH} caracteres.`,
-    }),
+    })
+    // Supabase Auth limita a 72 BYTES: las letras con tilde, la ñ y otros
+    // símbolos ocupan más de uno. Si ya sobran caracteres, basta el mensaje
+    // anterior.
+    .refine(
+      (value) =>
+        value.length > PASSWORD_MAX_LENGTH || utf8Length(value) <= PASSWORD_MAX_LENGTH,
+      {
+        error:
+          "La contraseña es demasiado larga: las tildes, la ñ y algunos símbolos cuentan como más de un carácter. Acórtala.",
+      },
+    ),
   fullName: z
     .string({ error: "Escribe tu nombre completo." })
     .trim()
