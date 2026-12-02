@@ -9,6 +9,7 @@
     "lint": "eslint --max-warnings=0",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:db": "bash supabase/tests/run.sh",
     "prepare": "husky"
   },
   "dependencies": {

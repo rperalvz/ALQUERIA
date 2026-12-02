@@ -12,7 +12,7 @@ Estados: ⏳ Pendiente · 🔄 En curso · ✅ PASS · ⛔ Bloqueada · ✂️ R
 |---|---|---|---|---|
 | T01 | Setup: Next.js + TS + Tailwind + ESLint + Vitest + Husky/commitlint | ✅ PASS | 2 | [T01-setup](reviews/T01-setup.md) |
 | T02 | Supabase + primer despliegue en Vercel | ✅ PASS | 2 | [T02-supabase-vercel](reviews/T02-supabase-vercel.md) |
-| T03 | Esquema + RLS + restricciones | ⏳ Pendiente | — | — |
+| T03 | Esquema + RLS + restricciones | 🔄 En curso | 1 | [T03-esquema-rls](reviews/T03-esquema-rls.md) |
 | T04 | Seed: casas, fotos, usuarios de prueba | ⏳ Pendiente | — | — |
 | T05 | Auth con roles | ⏳ Pendiente | — | — |
 | T06 | Catálogo + filtros | ⏳ Pendiente | — | — |
@@ -39,6 +39,13 @@ Estados: ⏳ Pendiente · 🔄 En curso · ✅ PASS · ⛔ Bloqueada · ✂️ R
 - 2026-12-02 — T02: despliegue vía GitHub + importación en el panel de Vercel (decisión del usuario).
 - 2026-12-02 — T02: si faltan las variables de Supabase, el proxy lanza `EnvError` y todas las rutas dan 500 (fallo rápido, D-07). Las `NEXT_PUBLIC_*` se fijan en el build: definirlas en Vercel antes de desplegar.
 - 2026-12-02 — T02: producción en https://alqueria-woad.vercel.app. En Vercel, las variables `NEXT_PUBLIC_*` van como tipo Config (no Secret) y la clave se llama `NEXT_PUBLIC_SUPABASE_ANON_KEY` (valor `sb_publishable_…`).
+- 2026-12-02 — T03: las migraciones las aplica el usuario a mano en el SQL Editor de Supabase (sin Supabase CLI). Develop las prueba antes en un Postgres local con Docker.
+- 2026-12-02 — T03: el "hoy" de las reglas de fechas (R-02, C-02, V-01) se calcula en la zona horaria Europe/Madrid, no en UTC (decisión del usuario).
+- 2026-12-02 — T03: R-02 (`check_in >= hoy`) con trigger BEFORE INSERT en lugar de CHECK, porque `current_date` no es inmutable y rompe dumps/restauraciones.
+- 2026-12-02 — T03: privilegios mínimos (`revoke all` + GRANTs explícitos); el rol es inmutable vía GRANT de columna (`update(full_name)`). El registro falla si faltan `role` o `full_name` en `user_metadata`.
+- 2026-12-02 — Para T04: los usuarios de prueba deben crearse con `user_metadata` {role, full_name}; "Add user" del Dashboard sin metadatos falla.
+- 2026-12-02 — Para T05: el rol se lee de `public.profiles`, nunca de `user_metadata`/JWT (el usuario puede editar sus metadatos). Validar `role` y `full_name` con zod antes de `signUp` (Supabase devuelve un error genérico si falla el trigger).
+- 2026-12-02 — Para T08: traducir SQLSTATE `23P01` (solape) y `23514` (capacidad/fecha) a mensajes comprensibles.
 
 ## Bloqueos
 
