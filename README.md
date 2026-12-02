@@ -149,3 +149,10 @@ _Pendiente_
 ## Aprendizajes
 
 _Pendiente_
+
+## Licencia
+
+Código bajo licencia [MIT](LICENSE) © 2026 Raúl Pérez Álvarez.
+
+Las fotos de `supabase/seed/photos/` no están cubiertas por la licencia MIT: proceden de Pexels y se usan bajo la
+[licencia de Pexels](https://www.pexels.com/license/) (ver [CREDITS.md](supabase/seed/photos/CREDITS.md)).
