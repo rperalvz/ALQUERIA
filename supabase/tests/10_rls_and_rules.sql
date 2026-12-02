@@ -41,6 +41,11 @@ insert into tests.ids (name, id) values
   ('b7',      'b0000000-0000-0000-0000-000000000007'),
   ('b8',      'b0000000-0000-0000-0000-000000000008'),
   ('b9',      'b0000000-0000-0000-0000-000000000009'),
+  ('house3',  'a3000000-0000-0000-0000-000000000003'),
+  ('house_of_guest1', 'a9000000-0000-0000-0000-000000000009'),
+  ('tz1',     'c0000000-0000-0000-0000-000000000001'),
+  ('tz2',     'c0000000-0000-0000-0000-000000000002'),
+  ('tz3',     'c0000000-0000-0000-0000-000000000003'),
   ('missing', 'deadbeef-0000-0000-0000-000000000000');
 
 create function tests.id(p_name text) returns uuid
@@ -170,6 +175,20 @@ select tests.ok(
       and not ('search_path=""' = any (coalesce(p.proconfig, '{}')))
   ),
   'funciones de public: todas con search_path vacío'
+);
+
+select tests.ok(
+  not exists (
+    select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.prosrc ilike '%current_date%'
+  )
+  and not exists (
+    select 1 from pg_policies pol
+    where pol.schemaname = 'public'
+      and (coalesce(pol.qual, '') ilike '%current_date%'
+           or coalesce(pol.with_check, '') ilike '%current_date%')
+  ),
+  'hoy = today_madrid(): ninguna función ni política usa current_date'
 );
 
 select tests.ok(
@@ -410,7 +429,7 @@ select tests.ok(
 select tests.login('guest1');
 select tests.lives(
   $$insert into public.bookings (id, house_id, check_in, check_out, guests, total_price)
-    values (tests.id('b1'), tests.id('house1'), current_date + 10, current_date + 13, 2, 1)$$,
+    values (tests.id('b1'), tests.id('house1'), public.today_madrid() + 10, public.today_madrid() + 13, 2, 1)$$,
   'R-06: un guest crea una reserva a su nombre'
 );
 select tests.ok(
@@ -424,7 +443,7 @@ select tests.ok(
 );
 select tests.lives(
   $$insert into public.bookings (id, house_id, check_in, check_out, guests)
-    values (tests.id('b3'), tests.id('house2'), current_date, current_date + 1, 2)$$,
+    values (tests.id('b3'), tests.id('house2'), public.today_madrid(), public.today_madrid() + 1, 2)$$,
   'R-02: se puede reservar con entrada hoy'
 );
 select tests.ok(
@@ -433,106 +452,125 @@ select tests.ok(
 );
 select tests.throws(
   $$insert into public.bookings (house_id, check_in, check_out, guests)
-    values (tests.id('house1'), current_date + 10, current_date + 13, 1)$$,
+    values (tests.id('house1'), public.today_madrid() + 10, public.today_madrid() + 13, 1)$$,
   '23P01', 'R-01: misma casa y mismas fechas se rechaza', '%bookings_no_overlap%'
 );
 
 select tests.login('guest2');
 select tests.throws(
   $$insert into public.bookings (house_id, check_in, check_out, guests)
-    values (tests.id('house1'), current_date + 12, current_date + 14, 1)$$,
+    values (tests.id('house1'), public.today_madrid() + 12, public.today_madrid() + 14, 1)$$,
   '23P01', 'R-01: insert solapado por el final se rechaza (aunque sea de otro guest)', '%bookings_no_overlap%'
 );
 select tests.throws(
   $$insert into public.bookings (house_id, check_in, check_out, guests)
-    values (tests.id('house1'), current_date + 5, current_date + 11, 1)$$,
+    values (tests.id('house1'), public.today_madrid() + 5, public.today_madrid() + 11, 1)$$,
   '23P01', 'R-01: insert solapado por el inicio se rechaza', '%bookings_no_overlap%'
 );
 select tests.throws(
   $$insert into public.bookings (house_id, check_in, check_out, guests)
-    values (tests.id('house1'), current_date + 11, current_date + 12, 1)$$,
+    values (tests.id('house1'), public.today_madrid() + 11, public.today_madrid() + 12, 1)$$,
   '23P01', 'R-01: insert contenido en otra reserva se rechaza', '%bookings_no_overlap%'
 );
 select tests.lives(
   $$insert into public.bookings (id, house_id, check_in, check_out, guests)
-    values (tests.id('b2'), tests.id('house1'), current_date + 13, current_date + 15, 4)$$,
+    values (tests.id('b2'), tests.id('house1'), public.today_madrid() + 13, public.today_madrid() + 15, 4)$$,
   'R-01: entrar el día que sale la reserva anterior está permitido'
 );
 select tests.lives(
   $$insert into public.bookings (house_id, check_in, check_out, guests)
-    values (tests.id('house2'), current_date + 10, current_date + 13, 1)$$,
+    values (tests.id('house2'), public.today_madrid() + 10, public.today_madrid() + 13, 1)$$,
   'R-01: las mismas fechas en otra casa están permitidas'
 );
 
 select tests.throws(
   $$insert into public.bookings (house_id, check_in, check_out, guests)
-    values (tests.id('house1'), current_date + 30, current_date + 30, 1)$$,
+    values (tests.id('house1'), public.today_madrid() + 30, public.today_madrid() + 30, 1)$$,
   '23514', 'R-02: check_out = check_in se rechaza', '%bookings_check_out_after_check_in%'
 );
 select tests.throws(
   $$insert into public.bookings (house_id, check_in, check_out, guests)
-    values (tests.id('house1'), current_date + 31, current_date + 30, 1)$$,
+    values (tests.id('house1'), public.today_madrid() + 31, public.today_madrid() + 30, 1)$$,
   '23514', 'R-02: check_out < check_in se rechaza', '%bookings_check_out_after_check_in%'
 );
 select tests.throws(
   $$insert into public.bookings (house_id, check_in, check_out, guests)
-    values (tests.id('house1'), current_date - 1, current_date + 2, 1)$$,
+    values (tests.id('house1'), public.today_madrid() - 1, public.today_madrid() + 2, 1)$$,
   '23514', 'R-02: check_in anterior a hoy se rechaza', '%anterior a hoy%'
 );
 
 select tests.throws(
   $$insert into public.bookings (house_id, check_in, check_out, guests)
-    values (tests.id('house1'), current_date + 60, current_date + 62, 5)$$,
+    values (tests.id('house1'), public.today_madrid() + 60, public.today_madrid() + 62, 5)$$,
   '23514', 'R-03: más huéspedes que max_guests se rechaza', '%entre 1 y 4%'
 );
 select tests.throws(
   $$insert into public.bookings (house_id, check_in, check_out, guests)
-    values (tests.id('house1'), current_date + 60, current_date + 62, 0)$$,
+    values (tests.id('house1'), public.today_madrid() + 60, public.today_madrid() + 62, 0)$$,
   '23514', 'R-03: 0 huéspedes se rechaza', '%entre 1 y 4%'
 );
 select tests.throws(
   $$insert into public.bookings (house_id, check_in, check_out, guests)
-    values (tests.id('missing'), current_date + 60, current_date + 62, 1)$$,
+    values (tests.id('missing'), public.today_madrid() + 60, public.today_madrid() + 62, 1)$$,
   '23503', 'reservas: una casa inexistente se rechaza', '%casa no existe%'
 );
 
 select tests.throws(
   $$insert into public.bookings (house_id, guest_id, check_in, check_out, guests)
-    values (tests.id('house1'), tests.id('guest1'), current_date + 70, current_date + 72, 1)$$,
+    values (tests.id('house1'), tests.id('guest1'), public.today_madrid() + 70, public.today_madrid() + 72, 1)$$,
   '42501', 'R-06: un guest no reserva a nombre de otro'
 );
 select tests.throws(
-  $$insert into public.bookings (house_id, check_in, check_out, guests, status, cancelled_at)
-    values (tests.id('house1'), current_date + 70, current_date + 72, 1, 'cancelled', now())$$,
-  '42501', 'R-06: no se crea una reserva con status cancelled'
+  $$insert into public.bookings (house_id, check_in, check_out, guests, status)
+    values (tests.id('house1'), public.today_madrid() + 70, public.today_madrid() + 72, 1, 'cancelled')$$,
+  '42501', 'R-06: no se crea una reserva con status cancelled (lo rechaza RLS, no el CHECK)'
 );
 select tests.throws(
   $$insert into public.bookings (house_id, check_in, check_out, guests, cancelled_by)
-    values (tests.id('house1'), current_date + 70, current_date + 72, 1, tests.id('guest2'))$$,
+    values (tests.id('house1'), public.today_madrid() + 70, public.today_madrid() + 72, 1, tests.id('guest2'))$$,
   '42501', 'R-06: no se acepta cancelled_by en el insert'
 );
 select tests.throws(
   $$insert into public.bookings (house_id, check_in, check_out, guests, cancelled_at)
-    values (tests.id('house1'), current_date + 70, current_date + 72, 1, now())$$,
+    values (tests.id('house1'), public.today_madrid() + 70, public.today_madrid() + 72, 1, now())$$,
   '42501', 'R-06: no se acepta cancelled_at en el insert'
 );
+
+-- R-05 aislada: un usuario con rol guest que además es propietario de una casa
+-- (situación creada por el sistema, que se salta RLS). Rol, guest_id y status
+-- son válidos, así que solo la cláusula R-05 de la política puede rechazarla.
+select tests.logout();
+insert into public.houses (id, host_id, title, province, price_per_night, max_guests, bedrooms)
+values (tests.id('house_of_guest1'), tests.id('guest1'), 'Casa de Gema', 'Huesca', 60, 4, 2);
+select tests.login('guest1');
+select tests.throws(
+  $$insert into public.bookings (house_id, check_in, check_out, guests)
+    values (tests.id('house_of_guest1'), public.today_madrid() + 80, public.today_madrid() + 82, 1)$$,
+  '42501', 'R-05: nadie reserva una casa propia (aunque tenga rol guest)'
+);
+select tests.logout();
+select tests.ok(
+  not exists (select 1 from public.bookings where house_id = tests.id('house_of_guest1')),
+  'R-05: no se ha creado ninguna reserva sobre la casa propia'
+);
+delete from public.houses where id = tests.id('house_of_guest1');
 
 select tests.login('host1');
 select tests.throws(
   $$insert into public.bookings (house_id, check_in, check_out, guests)
-    values (tests.id('house1'), current_date + 80, current_date + 82, 1)$$,
-  '42501', 'R-05: un host no reserva su propia casa'
+    values (tests.id('house1'), public.today_madrid() + 80, public.today_madrid() + 82, 1)$$,
+  '42501', 'R-05/R-06: un host no reserva su propia casa'
 );
 select tests.throws(
   $$insert into public.bookings (house_id, check_in, check_out, guests)
-    values (tests.id('house2'), current_date + 80, current_date + 82, 1)$$,
+    values (tests.id('house2'), public.today_madrid() + 80, public.today_madrid() + 82, 1)$$,
   '42501', 'R-06: un host no reserva tampoco casas ajenas'
 );
 
 select tests.login('anon');
 select tests.throws(
   $$insert into public.bookings (house_id, guest_id, check_in, check_out, guests)
-    values (tests.id('house1'), tests.id('guest1'), current_date + 80, current_date + 82, 1)$$,
+    values (tests.id('house1'), tests.id('guest1'), public.today_madrid() + 80, public.today_madrid() + 82, 1)$$,
   '42501', 'R-06: anon no crea reservas'
 );
 
@@ -673,12 +711,12 @@ select tests.ok(
 select tests.login('guest1');
 select tests.lives(
   $$insert into public.bookings (id, house_id, check_in, check_out, guests)
-    values (tests.id('b4'), tests.id('house2'), current_date + 20, current_date + 22, 1)$$,
+    values (tests.id('b4'), tests.id('house2'), public.today_madrid() + 20, public.today_madrid() + 22, 1)$$,
   'preparación: reserva b4'
 );
 select tests.logout();
 update public.bookings
-set check_in = current_date - 5, check_out = current_date - 2
+set check_in = public.today_madrid() - 5, check_out = public.today_madrid() - 2
 where id = tests.id('b4');
 select tests.login('guest1');
 select tests.throws(
@@ -690,18 +728,18 @@ select tests.throws(
 select tests.login('guest2');
 select tests.lives(
   $$insert into public.bookings (id, house_id, check_in, check_out, guests)
-    values (tests.id('b8'), tests.id('house1'), current_date + 10, current_date + 13, 1)$$,
+    values (tests.id('b8'), tests.id('house1'), public.today_madrid() + 10, public.today_madrid() + 13, 1)$$,
   'C-04: tras cancelar b1, sus fechas se pueden reservar'
 );
 select tests.login('guest1');
 select tests.lives(
   $$insert into public.bookings (id, house_id, check_in, check_out, guests)
-    values (tests.id('b9'), tests.id('house1'), current_date + 13, current_date + 15, 1)$$,
+    values (tests.id('b9'), tests.id('house1'), public.today_madrid() + 13, public.today_madrid() + 15, 1)$$,
   'C-04: tras cancelar b2 (por el host), sus fechas se pueden reservar'
 );
 select tests.throws(
   $$insert into public.bookings (house_id, check_in, check_out, guests)
-    values (tests.id('house1'), current_date + 11, current_date + 12, 1)$$,
+    values (tests.id('house1'), public.today_madrid() + 11, public.today_madrid() + 12, 1)$$,
   '23P01', 'R-01: la nueva reserva confirmada vuelve a bloquear esas fechas', '%bookings_no_overlap%'
 );
 
@@ -715,18 +753,18 @@ select tests.login('guest1');
 select tests.lives(
   $$insert into public.bookings (id, house_id, check_in, check_out, guests)
     values
-      (tests.id('b5'), tests.id('house1'), current_date + 40, current_date + 43, 2),
-      (tests.id('b6'), tests.id('house1'), current_date + 50, current_date + 52, 2),
-      (tests.id('b7'), tests.id('house2'), current_date + 40, current_date + 42, 1)$$,
+      (tests.id('b5'), tests.id('house1'), public.today_madrid() + 40, public.today_madrid() + 43, 2),
+      (tests.id('b6'), tests.id('house1'), public.today_madrid() + 50, public.today_madrid() + 52, 2),
+      (tests.id('b7'), tests.id('house2'), public.today_madrid() + 40, public.today_madrid() + 42, 1)$$,
   'preparación: reservas b5, b6 y b7'
 );
 select tests.lives($$select public.cancel_booking(tests.id('b7'))$$, 'preparación: b7 cancelada');
 select tests.logout();
-update public.bookings set check_in = current_date - 8, check_out = current_date - 5
+update public.bookings set check_in = public.today_madrid() - 8, check_out = public.today_madrid() - 5
 where id = tests.id('b5');
-update public.bookings set check_in = current_date - 2, check_out = current_date
+update public.bookings set check_in = public.today_madrid() - 2, check_out = public.today_madrid()
 where id = tests.id('b6');
-update public.bookings set check_in = current_date - 12, check_out = current_date - 10
+update public.bookings set check_in = public.today_madrid() - 12, check_out = public.today_madrid() - 10
 where id = tests.id('b7');
 
 select tests.login('guest1');
@@ -820,5 +858,88 @@ select tests.ok(
   and (select rating from public.reviews where booking_id = tests.id('b5')) = 5,
   'reviews: los intentos rechazados no han dejado rastro'
 );
+
+-- =============================================================================
+-- "Hoy" se calcula en Europe/Madrid (R-02, C-02, V-01)
+-- -----------------------------------------------------------------------------
+-- Se fija un timezone de sesión cuya fecha difiere de la de Madrid en este
+-- instante: UTC-12 si ya es "ayer" allí, o UTC+14 (Kiritimati) si ya es
+-- "mañana". Siempre se cumple uno de los dos. Cada regla se prueba en las dos
+-- direcciones (hoy permitido / ayer o mañana rechazado), así que si alguna
+-- volviera a usar current_date al menos una comprobación fallaría.
+-- =============================================================================
+select tests.logout();
+create table tests.vars (madrid_today date not null);
+insert into tests.vars (madrid_today) values (public.today_madrid());
+
+insert into public.houses (id, host_id, title, province, price_per_night, max_guests, bedrooms)
+values (tests.id('house3'), tests.id('host1'), 'Casa del Moncayo', 'Zaragoza', 50, 4, 2);
+
+do $$
+begin
+  if (now() at time zone 'Etc/GMT+12')::date <> public.today_madrid() then
+    perform set_config('timezone', 'Etc/GMT+12', true);
+  else
+    perform set_config('timezone', 'Pacific/Kiritimati', true);
+  end if;
+end;
+$$;
+
+select tests.ok(
+  current_date <> public.today_madrid(),
+  'Madrid: la sesión tiene un timezone cuya fecha difiere de la de Madrid'
+);
+select tests.ok(
+  public.today_madrid() = (select madrid_today from tests.vars),
+  'Madrid: today_madrid() no cambia con el timezone de la sesión'
+);
+
+select tests.login('guest2');
+select tests.lives(
+  $$insert into public.bookings (id, house_id, check_in, check_out, guests)
+    values (tests.id('tz1'), tests.id('house3'), public.today_madrid(), public.today_madrid() + 1, 1)$$,
+  'R-02 (Madrid): se acepta entrar hoy según Madrid'
+);
+select tests.throws(
+  $$insert into public.bookings (house_id, check_in, check_out, guests)
+    values (tests.id('house3'), public.today_madrid() - 1, public.today_madrid(), 1)$$,
+  '23514', 'R-02 (Madrid): se rechaza entrar ayer según Madrid', '%anterior a hoy%'
+);
+
+select tests.lives(
+  $$insert into public.bookings (id, house_id, check_in, check_out, guests)
+    values (tests.id('tz2'), tests.id('house3'), public.today_madrid() + 1, public.today_madrid() + 3, 1)$$,
+  'preparación: reserva tz2 con entrada mañana según Madrid'
+);
+select tests.lives(
+  $$select public.cancel_booking(tests.id('tz2'))$$,
+  'C-02 (Madrid): se cancela una reserva que entra mañana según Madrid'
+);
+select tests.throws(
+  $$select public.cancel_booking(tests.id('tz1'))$$,
+  '55000', 'C-02 (Madrid): no se cancela una reserva que entra hoy según Madrid', '%posterior a hoy%'
+);
+
+select tests.lives(
+  $$insert into public.bookings (id, house_id, check_in, check_out, guests)
+    values (tests.id('tz3'), tests.id('house3'), public.today_madrid() + 20, public.today_madrid() + 22, 1)$$,
+  'preparación: reserva tz3'
+);
+select tests.logout();
+update public.bookings
+set check_in = public.today_madrid() - 2, check_out = public.today_madrid()
+where id = tests.id('tz3');
+
+select tests.login('guest2');
+select tests.lives(
+  $$insert into public.reviews (booking_id, rating) values (tests.id('tz3'), 5)$$,
+  'V-01 (Madrid): se valora una reserva que sale hoy según Madrid'
+);
+select tests.throws(
+  $$insert into public.reviews (booking_id, rating) values (tests.id('tz1'), 5)$$,
+  '42501', 'V-01 (Madrid): no se valora una reserva que sale mañana según Madrid'
+);
+
+select tests.logout();
 
 rollback;

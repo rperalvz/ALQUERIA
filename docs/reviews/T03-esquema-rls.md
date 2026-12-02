@@ -44,3 +44,41 @@ c) `profiles` se puede leer públicamente entera, así que anon puede listar el 
 d) "Hoy" se calcula con la zona horaria de la sesión (UTC en Supabase). Entre las 00:00 y las 01:00/02:00, hora de Madrid, R-02, C-02 y V-01 usan todavía la fecha UTC del día anterior.
 e) El cliente puede fijar `created_at` en sus inserts de bookings y reviews. No lo prohíbe ninguna regla.
 ```
+
+## Iteración 2 — PASS
+
+Incluye, además de las correcciones, la decisión del usuario de calcular "hoy" en Europe/Madrid (`public.today_madrid()`).
+
+```
+VEREDICTO: PASS
+Tarea: T03 — Esquema + RLS + restricciones (iteración 2)
+Checks: lint ✔ typecheck ✔ test ✔ (17) build ✔ · `npm run test:db` ✔ dos veces (133 comprobaciones en cada una). `docker ps -a` no muestra contenedores `alqueria-*`.
+Reglas verificadas: R-01 ✔ R-02 ✔ R-03 ✔ R-04 ✔ R-05 ✔ R-06 ✔ C-01 ✔ C-02 ✔ C-03 ✔ C-04 ✔ C-05 ✔ V-01 ✔ V-02 ✔ V-03 ✔ H-01 ✔ H-02 ✔ · rol inmutable ✔ · trigger de auth.users ✔ · D-05 ✔
+
+Los dos fallos de la iteración 1 están corregidos. Repetí las mutaciones en copias temporales del scratchpad, ya borradas, sin tocar el repo:
+- [R-05] Al quitar la cláusula `not exists (... h.host_id = auth.uid())`, falla el test "R-05: nadie reserva una casa propia (aunque tenga rol guest)". El test es discriminante.
+- [R-06] Al quitar `status = 'confirmed'`, se obtiene 23514 donde el test espera 42501, y el test falla. El test es discriminante.
+
+Cambio a Europe/Madrid (decisión del usuario):
+- Es correcto. `public.today_madrid()` es sql, stable, con `set search_path = ''` y `pg_catalog.now()` cualificado. La usan el trigger de R-02, `cancel_booking` (C-02) y la política de V-01; en la política va dentro de `(select ...)`, así que se evalúa una sola vez. En las migraciones ya no queda `current_date`; solo aparece en un comentario.
+- Es seguro. Solo devuelve una fecha y no lee ninguna tabla, así que exponerla a anon no filtra datos. Si se quita su `search_path`, falla el test de catálogo de search_path.
+- Las mutaciones que devuelven R-02, C-02 o V-01 a `current_date` las detecta primero el test de catálogo nuevo. Como ese test se puede esquivar escribiendo `now()::date`, repetí cada mutación con `now()::date` para comprobar los tests de comportamiento:
+  - Rama Kiritimati (la de la hora real de la ejecución, 19:56 CET): R-02, C-02 y V-01 fallan en la sección de Madrid.
+  - Rama GMT-12: la forcé desplazando +5 h el "hoy" de Madrid en la copia y fijando `PGTZ=Pacific/Kiritimati` para que las secciones anteriores no distinguieran las fechas. R-02, C-02 y V-01 también fallan en la sección de Madrid. Sin mutación, la copia desplazada pasa los 133 tests.
+  - Si `today_madrid()` usa la fecha de la sesión, falla la comprobación de que la sesión tiene otra fecha.
+- Los tests no son frágiles con la hora. GMT-12 tiene otra fecha cuando en Madrid son antes de las 13:00 (CET) o de las 14:00 (CEST), y Kiritimati cuando son las 11:00 (CET) o las 12:00 (CEST) o más tarde, así que en cualquier momento al menos una de las dos difiere. Además, `now()` queda fijado al empezar la transacción, de modo que no hay carreras al pasar la medianoche, y `set_config(..., true)` es local a la transacción.
+
+Regresiones: ninguna. Repetí la batería completa de 33 mutaciones (R-01..R-06, C-01..C-05, cancelar como anon, V-01..V-03, el trigger de reviews, el registro, el rol, H-01 y H-02, la visibilidad de reservas, house_photos, RLS, la actualización de perfiles y el borrado de casas, y el search_path de today_madrid). Todas hacen fallar algún test.
+
+Archivos revisados:
+- supabase/migrations/20261202120000_schema.sql
+- supabase/migrations/20261202120100_functions_triggers.sql
+- supabase/migrations/20261202120200_rls_policies.sql
+- supabase/tests/10_rls_and_rules.sql
+
+Siguen pendientes las observaciones de la iteración 1 que no bloquean; la (d), la zona horaria, ya está resuelta:
+a) Si se crea un usuario sin metadatos desde el Dashboard, el alta falla. En T04 hay que pasar `user_metadata` con role y full_name.
+b) En T05, el rol debe leerse de `public.profiles` y nunca de `user_metadata`.
+c) anon puede leer `profiles` entera (nombre y rol de todos los usuarios). Hay que confirmarlo con el usuario.
+e) El cliente puede fijar `created_at` en sus inserts.
+```

@@ -210,7 +210,8 @@ create policy "reviews: lectura pública"
   to anon, authenticated
   using (true);
 
--- V-01: solo el guest de una reserva confirmada y ya terminada.
+-- V-01: solo el guest de una reserva confirmada y ya terminada
+-- (check_out <= hoy en Europe/Madrid, ver public.today_madrid()).
 -- house_id/guest_id los fija el trigger reviews_10_fill_from_booking a partir
 -- de la reserva, antes de evaluar esta política.
 create policy "reviews: el guest valora su reserva confirmada y terminada"
@@ -224,7 +225,7 @@ create policy "reviews: el guest valora su reserva confirmada y terminada"
         and b.guest_id = (select auth.uid())
         and b.house_id = reviews.house_id
         and b.status = 'confirmed'
-        and b.check_out <= current_date
+        and b.check_out <= (select public.today_madrid())
     )
   );
 

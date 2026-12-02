@@ -104,8 +104,9 @@ create table public.bookings (
   created_at    timestamptz not null default now(),
 
   -- R-02 (parte inmutable). La parte "check_in >= hoy" NO puede ser un CHECK:
-  -- current_date no es inmutable y un CHECK así invalidaría filas antiguas al
-  -- restaurar un dump. Se garantiza con el trigger bookings_10_check_in_not_past.
+  -- "hoy" no es inmutable y un CHECK así invalidaría filas antiguas al
+  -- restaurar un dump. Se garantiza con el trigger bookings_10_check_in_not_past
+  -- (hoy = public.today_madrid(), ver migración 2/4).
   constraint bookings_check_out_after_check_in check (check_out > check_in),
   constraint bookings_guests_min_1 check (guests >= 1),
   constraint bookings_total_price_positive check (total_price > 0),

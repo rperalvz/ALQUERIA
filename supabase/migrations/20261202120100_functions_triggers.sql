@@ -1,6 +1,7 @@
 -- =============================================================================
 -- T03 · 2/4 — Funciones y triggers
 -- -----------------------------------------------------------------------------
+--   * today_madrid()    → "hoy" de todas las reglas de fechas (Europe/Madrid).
 --   * handle_new_user   → crea el perfil al registrarse (rol obligatorio).
 --   * bookings_10_..    → R-02: check_in >= hoy.
 --   * bookings_20_..    → R-03: 1 <= guests <= houses.max_guests.
@@ -16,6 +17,29 @@
 -- =============================================================================
 
 begin;
+
+-- -----------------------------------------------------------------------------
+-- "Hoy" en Europe/Madrid
+-- -----------------------------------------------------------------------------
+-- Las reglas de fechas (R-02, C-02, V-01) usan el día de Madrid, no el de la
+-- zona horaria de la sesión (UTC en Supabase, y PostgREST o cualquier cliente
+-- podría fijar otra). Por eso no se usa current_date en ninguna regla.
+-- STABLE: dentro de una transacción devuelve siempre el mismo valor (now() es
+-- la hora de inicio de la transacción).
+create or replace function public.today_madrid()
+returns date
+language sql
+stable
+set search_path = ''
+as $$
+  select (pg_catalog.now() at time zone 'Europe/Madrid')::date
+$$;
+
+comment on function public.today_madrid() is
+  'Fecha actual en Europe/Madrid, independiente del timezone de la sesión.';
+
+-- Se evalúa dentro de políticas RLS con los permisos del usuario.
+grant execute on function public.today_madrid() to anon, authenticated;
 
 -- -----------------------------------------------------------------------------
 -- Perfiles: alta automática al registrarse
@@ -64,16 +88,16 @@ create trigger on_auth_user_created
 -- -----------------------------------------------------------------------------
 -- Reservas · R-02: la fecha de entrada no puede ser anterior a hoy
 -- -----------------------------------------------------------------------------
--- No es un CHECK a propósito: current_date no es inmutable, así que un CHECK
--- con él rompería dumps y restauraciones de reservas antiguas. Solo se valida
--- al crear la reserva (BEFORE INSERT).
+-- No es un CHECK a propósito: "hoy" (public.today_madrid()) no es inmutable,
+-- así que un CHECK con él rompería dumps y restauraciones de reservas antiguas.
+-- Solo se valida al crear la reserva (BEFORE INSERT).
 create or replace function public.bookings_check_in_not_past()
 returns trigger
 language plpgsql
 set search_path = ''
 as $$
 begin
-  if new.check_in < current_date then
+  if new.check_in < public.today_madrid() then
     raise exception using
       errcode = '23514',
       message = 'La fecha de entrada no puede ser anterior a hoy';
@@ -200,6 +224,7 @@ revoke execute on function public.reviews_fill_from_booking() from public, anon,
 --   55000 'La reserva ya está cancelada'                                 (C-02)
 --   55000 'Solo se pueden cancelar reservas cuya fecha de entrada sea
 --          posterior a hoy'                                              (C-02)
+-- "Hoy" es public.today_madrid().
 create or replace function public.cancel_booking(booking_id uuid)
 returns public.bookings
 language plpgsql
@@ -245,7 +270,7 @@ begin
       message = 'La reserva ya está cancelada';
   end if;
 
-  if v_booking.check_in <= current_date then
+  if v_booking.check_in <= public.today_madrid() then
     raise exception using
       errcode = '55000',
       message = 'Solo se pueden cancelar reservas cuya fecha de entrada sea posterior a hoy';
