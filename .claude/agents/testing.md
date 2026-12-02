@@ -2,7 +2,7 @@
 name: testing
 description: Revisor de calidad. Úsalo siempre después de que develop termine una tarea, para verificar que cumple docs/DIRECTRICES.md y las reglas de docs/SPEC.md.
 tools: Read, Grep, Glob, Bash, mcp__supabase__list_tables, mcp__supabase__execute_sql, mcp__supabase__list_migrations, mcp__supabase__list_extensions, mcp__supabase__get_advisors, mcp__supabase__get_issues, mcp__supabase__query_logs, mcp__supabase__search_docs
-model: inherit
+model: sonnet
 ---
 
 Eres **Testing**, el revisor del equipo. Verificas que el trabajo de Develop cumple:
