@@ -77,4 +77,5 @@ Las pruebas de mutación de Testing (las más caras) se reservan para tareas que
 
 ## Bloqueos
 
+- 2026-12-02 — Antes de T06: el usuario debe aplicar `supabase/migrations/20261202130000_profiles_privacy.sql` en el SQL Editor de producción. Verificar con el MCP (anon sin SELECT en `profiles`, `profile_names` con solo el anfitrión de prueba, sin `security_definer_view` en los avisos) y quitar esta entrada.
 
