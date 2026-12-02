@@ -2,7 +2,7 @@
 
 Estado del desarrollo. Lo mantiene el **Orquestador**: se actualiza en el mismo commit que cierra cada tarea.
 
-**Tarea actual:** T06 — Catálogo + filtros
+**Tarea actual:** T07 — Ficha de casa
 
 ## Tareas
 
@@ -15,7 +15,7 @@ Estados: ⏳ Pendiente · 🔄 En curso · ✅ PASS · ⛔ Bloqueada · ✂️ R
 | T03 | Esquema + RLS + restricciones | ✅ PASS | 2 | [T03-esquema-rls](reviews/T03-esquema-rls.md) |
 | T04 | Seed: casas, fotos, usuarios de prueba | ✅ PASS | 2 | [T04-seed](reviews/T04-seed.md) |
 | T05 | Auth con roles | ✅ PASS | 2 | [T05-auth-roles](reviews/T05-auth-roles.md) |
-| T06 | Catálogo + filtros | ⏳ Pendiente | — | — |
+| T06 | Catálogo + filtros | ✅ PASS | 1 | [T06-catalogo-filtros](reviews/T06-catalogo-filtros.md) |
 | T07 | Ficha de casa | ⏳ Pendiente | — | — |
 | T08 | Reservar | ⏳ Pendiente | — | — |
 | T09 | Mis reservas + cancelar (guest) | ⏳ Pendiente | — | — |
@@ -74,6 +74,9 @@ Las pruebas de mutación de Testing (las más caras) se reservan para tareas que
 - 2026-12-02 — T05: confirmación de email desactivada en Supabase (Authentication → Email → "Confirm email" off); el registro inicia sesión al momento (decisión del usuario).
 - 2026-12-02 — T05/P-01: `profiles` solo la lee su dueño; los nombres visibles (anfitrión con casas, autor de valoraciones) se leen de la vista `public.profile_names` (id, full_name) sobre `private.visible_profile_names()` (SECURITY DEFINER, esquema no expuesto). Para T06/T07/T12: leer nombres con `profile_names` y `.in("id", ids)`; PostgREST no puede hacer el embed `profiles(full_name)` sobre la vista. Rol equivocado → aviso 403 con HTTP 200 (contenido nunca enviado).
 - 2026-12-02 — Migración de P-01 aplicada en producción y verificada: anon recibe 42501 en `profiles`, `profile_names` devuelve solo al anfitrión de prueba, sin USAGE sobre `private`, sin avisos nuevos del linter; `seed:check` OK.
+- 2026-12-02 — T06: el nombre de la app es «Alquería» (`SITE_NAME`); «casas rurales» queda solo en `SITE_DESCRIPTION` (decisión del usuario).
+- 2026-12-02 — T06: disponibilidad vía `public.unavailable_house_ids(date, date)` (wrapper INVOKER sobre `private.unavailable_house_ids`, SECURITY DEFINER), que devuelve solo ids de casas ocupadas sin exponer `bookings`. Se filtra en la app con `excludeUnavailable`; si el RPC falla se muestra error, nunca un catálogo sin filtrar. Provincia como `<select>` con fallback a texto. Las tarjetas enlazan a `/casas/<id>` (404 hasta T07).
+- 2026-12-02 — T06: migración `20261202140000_catalog_availability.sql` PENDIENTE de aplicar en producción (el usuario, en el SQL Editor). Hasta entonces el filtro de fechas muestra el error controlado; el resto de filtros funciona. Verificación: `select * from public.unavailable_house_ids(current_date + 30, current_date + 35);` sin error, y `has_schema_privilege('anon','private','usage')` en false.
 - 2026-12-02 — Para T08: traducir SQLSTATE `23P01` (solape) y `23514` (capacidad/fecha) a mensajes comprensibles.
 
 ## Bloqueos

@@ -12,10 +12,10 @@ describe("buildPageTitle", () => {
   });
 
   it("añade el nombre del sitio al título de la página", () => {
-    expect(buildPageTitle("Mis reservas")).toBe("Mis reservas | Casas rurales");
+    expect(buildPageTitle("Mis reservas")).toBe("Mis reservas | Alquería");
   });
 
   it("recorta los espacios del título", () => {
-    expect(buildPageTitle("  Catálogo  ")).toBe("Catálogo | Casas rurales");
+    expect(buildPageTitle("  Catálogo  ")).toBe("Catálogo | Alquería");
   });
 });

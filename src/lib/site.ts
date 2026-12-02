@@ -1,4 +1,4 @@
-export const SITE_NAME = "Casas rurales";
+export const SITE_NAME = "Alquería";
 
 export const SITE_DESCRIPTION =
   "Reserva casas rurales para tu próxima escapada.";
