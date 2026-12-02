@@ -2,7 +2,7 @@
 
 Estado del desarrollo. Lo mantiene el **Orquestador**: se actualiza en el mismo commit que cierra cada tarea.
 
-**Tarea actual:** T13 — Estadísticas
+**Tarea actual:** T14 — *(Opcional)* Subida de fotos
 
 ## Tareas
 
@@ -22,7 +22,7 @@ Estados: ⏳ Pendiente · 🔄 En curso · ✅ PASS · ⛔ Bloqueada · ✂️ R
 | T10 | Panel host: reservas + cancelar | ✅ PASS | 1 | [T10-panel-host](reviews/T10-panel-host.md) |
 | T11 | Publicar casa | ✅ PASS | 1 | [T11-publicar-casa](reviews/T11-publicar-casa.md) |
 | T12 | Valorar estancia | ✅ PASS | 1 | [T12-valorar-estancia](reviews/T12-valorar-estancia.md) |
-| T13 | Estadísticas | 🔄 En curso | — | — |
+| T13 | Estadísticas | ✅ PASS | 1 | [T13-estadisticas](reviews/T13-estadisticas.md) |
 | T14 | *(Opcional)* Subida de fotos | ⏳ Pendiente | — | — |
 | T15 | *(Opcional)* Editar casa | ⏳ Pendiente | — | — |
 | T17 | *(Opcional)* Filtro de precio con rango e histograma | ⏳ Pendiente | — | — |
@@ -100,6 +100,8 @@ Las pruebas de mutación de Testing (las más caras) se reservan para tareas que
 - 2026-12-02 — T13 (Orquestador): agregación en TypeScript (función pura testeada) sobre las reservas y valoraciones que la RLS ya deja leer al anfitrión, sin migración. Página `/anfitrion/estadisticas`, enlazada desde el panel. Noches e ingresos del mes se reparten por noches (una reserva que cruza meses cuenta en cada mes lo suyo); ingresos = `total_price / noches × noches del mes`; las canceladas no cuentan. Tasa de cancelación = canceladas / todas las reservas con alguna noche en el mes, con desglose inquilino/anfitrión. La valoración media es de todo el histórico. Gráficas en SVG/CSS de servidor, sin dependencias nuevas.
 - 2026-12-02 — T12: valorar en `/mis-reservas/[id]/valorar` (lógica en `src/lib/reviews/{schema,eligibility,errors,create,queries,actions}.ts`, vistas en `src/components/review/`). «Mis reservas» lee las valoraciones del usuario en paralelo (sin N+1) y muestra «Valorar estancia» o «Tu valoración: N★». Tras guardar, `revalidatePath` de `/mis-reservas` y `/casas/<id>` y aviso `?valorada=`. Script de demostración en `supabase/seed/demo-history.sql` (no es migración): 12 reservas del inquilino de prueba en las 3 primeras casas del anfitrión de prueba (6 pasadas confirmadas, 4 canceladas, 2 futuras), 4 valoraciones y 2 pasadas sin valorar; idempotente, en una transacción, desactiva solo `bookings_10_check_in_not_past` y lo reactiva antes del `commit`. `test:db` lo ejecuta dos veces (`80_demo_history.sql`).
 - 2026-12-02 — **Pendiente del usuario (sin MCP en esta sesión no se pudo verificar):** (1) confirmar que la migración de T10 está aplicada: `select pg_get_functiondef('private.visible_profile_names()'::regprocedure)` contiene `h.host_id = ( SELECT auth.uid()`; (2) antes del script demo, `select tableowner from pg_tables where schemaname='public' and tablename='bookings'` debe ser `postgres` y debe existir el trigger `bookings_10_check_in_not_past`. Si no se cumple, el script falla y se deshace sin dejar nada.
+- 2026-12-03 — T13: `/anfitrion/estadisticas` (enlace «Ver estadísticas» en `/anfitrion`). Agregación pura en `src/lib/stats/` (`months`, `allocation`, `aggregate`, `params`, `format`, `chart`) y carga en `queries.ts`. Céntimos: el tramo de noches [a, b) de una estancia de N noches y total T vale `floor(T·b/N) − floor(T·a/N)` (BigInt; la suma de los meses da exactamente T). Selector de mes con enlaces anterior/siguiente/actual y formulario GET con `<input type="month">`; `?mes=` inválido o repetido → mes actual con aviso. Gráficas en HTML/CSS (no SVG, por legibilidad en móvil) con tabla alternativa en `<details>`. `cancelled_by` nulo u otra persona → «Sin identificar». La ocupación cuenta todos los días del mes para cada casa, aunque se publicara a mitad de mes. Si la ventana de 12 meses supera las 1000 reservas (o 1000 valoraciones), la página muestra un error en lugar de datos incompletos (habría que paginar).
+- 2026-12-03 — Deuda (T16): `month-selector.tsx` usa `pattern`/`placeholder` en `<input type="month">` (no válidos según HTML, solo útiles como respaldo de texto); los recuentos del desglose de cancelación y de valoraciones no usan `formatCount`.
 
 ## Bloqueos
 
