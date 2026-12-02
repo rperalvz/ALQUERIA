@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   BOOKING_MESSAGES,
   CANCEL_MESSAGES,
+  HOST_CANCEL_MESSAGES,
   bookingErrorMessage,
   cancelErrorMessage,
 } from "@/lib/bookings/errors";
@@ -136,5 +137,30 @@ describe("cancelErrorMessage", () => {
       CANCEL_MESSAGES.generic,
     );
     expect(cancelErrorMessage({})).toBe(CANCEL_MESSAGES.generic);
+  });
+});
+
+describe("cancelErrorMessage con los textos del anfitrión (T10)", () => {
+  it.each([
+    ["28000", "Debes iniciar sesión para cancelar una reserva", HOST_CANCEL_MESSAGES.signInRequired],
+    ["P0002", "La reserva no existe", HOST_CANCEL_MESSAGES.notFound],
+    ["42501", "No tienes permiso para cancelar esta reserva", HOST_CANCEL_MESSAGES.forbidden],
+    ["55000", "La reserva ya está cancelada", HOST_CANCEL_MESSAGES.alreadyCancelled],
+    [
+      "55000",
+      "Solo se pueden cancelar reservas cuya fecha de entrada sea posterior a hoy",
+      HOST_CANCEL_MESSAGES.alreadyStarted,
+    ],
+    ["55000", "otra cosa", HOST_CANCEL_MESSAGES.generic],
+    ["PGRST301", "JWT expired", HOST_CANCEL_MESSAGES.sessionExpired],
+    ["XX000", "boom", HOST_CANCEL_MESSAGES.generic],
+  ])("%s %s", (code, message, expected) => {
+    expect(cancelErrorMessage({ code, message }, HOST_CANCEL_MESSAGES)).toBe(expected);
+  });
+
+  it("los textos del anfitrión hablan de sus casas y de su cuenta de anfitrión", () => {
+    expect(HOST_CANCEL_MESSAGES.notFound).toContain("tus casas");
+    expect(HOST_CANCEL_MESSAGES.signInRequired).toContain("anfitrión");
+    expect(HOST_CANCEL_MESSAGES.onlyHosts).toContain("Solo los anfitriones");
   });
 });

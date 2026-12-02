@@ -282,3 +282,44 @@ describe("stayRangeLabel", () => {
     expect(stayRangeLabel("2027-01-15", "2027-01-18")).toMatch(/^del .*15 ene 2027 al .*18 ene 2027$/);
   });
 });
+
+describe("T10: punto de vista del anfitrión", () => {
+  const OTHER_ID = "99999999-9999-9999-9999-999999999999";
+  const hostViewer = { role: "host", guestId: GUEST_ID } as const;
+
+  it("cancellationLabel: por ti, por el inquilino, o sin atribuir", () => {
+    expect(cancellationLabel(HOST_ID, HOST_ID, hostViewer)).toBe("Cancelada por ti");
+    expect(cancellationLabel(GUEST_ID, HOST_ID, hostViewer)).toBe("Cancelada por el inquilino");
+    expect(cancellationLabel(null, HOST_ID, hostViewer)).toBe("Cancelada");
+    // C-01 solo permite al inquilino o al anfitrión: otro id no se atribuye.
+    expect(cancellationLabel(OTHER_ID, HOST_ID, hostViewer)).toBe("Cancelada");
+  });
+
+  it("cancellationLabel: el inquilino sigue viendo «Cancelada por el anfitrión»", () => {
+    expect(cancellationLabel(HOST_ID, GUEST_ID, { role: "guest" })).toBe("Cancelada por el anfitrión");
+    expect(cancellationLabel(HOST_ID, GUEST_ID)).toBe("Cancelada por el anfitrión");
+  });
+
+  it("bookingStatusText con el anfitrión", () => {
+    const cancelled = booking({
+      id: "a",
+      status: "cancelled",
+      cancelledBy: HOST_ID,
+      cancelledAt: "2027-01-05T10:00:00+00:00",
+    });
+    expect(bookingStatusText(cancelled, TODAY, HOST_ID, hostViewer)).toBe("Cancelada por ti el 5 ene 2027");
+    expect(bookingStatusText({ ...cancelled, cancelledBy: GUEST_ID }, TODAY, HOST_ID, hostViewer)).toBe(
+      "Cancelada por el inquilino el 5 ene 2027",
+    );
+    expect(
+      bookingStatusText({ ...cancelled, cancelledBy: OTHER_ID, cancelledAt: null }, TODAY, HOST_ID, hostViewer),
+    ).toBe("Cancelada");
+    expect(bookingStatusText(booking({ id: "b" }), TODAY, HOST_ID, hostViewer)).toBe("Confirmada");
+  });
+
+  it("groupMyBookings conserva los datos extra de cada reserva (genérica)", () => {
+    const withGuest = { ...booking({ id: "x" }), guestId: GUEST_ID, guestName: "Gema" };
+    const groups = groupMyBookings([withGuest], TODAY);
+    expect(groups.upcoming[0]?.guestName).toBe("Gema");
+  });
+});

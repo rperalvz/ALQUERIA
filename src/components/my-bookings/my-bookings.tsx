@@ -170,15 +170,29 @@ type BookingSectionProps = Readonly<{
   count: number;
   empty: ReactNode;
   children: ReactNode;
+  /** Prefijo del id del encabezado (único en la página). */
+  idPrefix?: string;
+  /** Nivel del encabezado (2 en «Mis reservas», 3 en el panel del anfitrión). */
+  headingLevel?: 2 | 3;
 }>;
 
-function BookingSection({ id, title, count, empty, children }: BookingSectionProps) {
-  const headingId = `my-bookings-${id}`;
+/** Sección de reservas (Próximas, En curso y pasadas, Canceladas). */
+export function BookingSection({
+  id,
+  title,
+  count,
+  empty,
+  children,
+  idPrefix = "my-bookings",
+  headingLevel = 2,
+}: BookingSectionProps) {
+  const headingId = `${idPrefix}-${id}`;
+  const Heading = headingLevel === 3 ? "h3" : "h2";
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-3">
-      <h2 id={headingId} className="text-xl font-semibold text-stone-900">
+      <Heading id={headingId} className="text-xl font-semibold text-stone-900">
         {title} <span className="text-base font-normal text-stone-500">({count})</span>
-      </h2>
+      </Heading>
       {count === 0 ? (
         <p className="text-stone-600">{empty}</p>
       ) : (

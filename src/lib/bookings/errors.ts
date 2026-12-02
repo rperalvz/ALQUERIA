@@ -116,30 +116,66 @@ export const CANCEL_MESSAGES = {
   generic: "No se pudo cancelar la reserva. Inténtalo de nuevo en unos minutos.",
 } as const;
 
-/** Traduce el error de la base de datos al cancelar una reserva. */
-export function cancelErrorMessage(error: DbErrorLike): string {
+/** Mensajes comunes a cancelar como inquilino (T09) o como anfitrión (T10). */
+export type CancelMessages = Readonly<
+  Record<
+    | "signInRequired"
+    | "sessionExpired"
+    | "profileUnavailable"
+    | "notFound"
+    | "forbidden"
+    | "alreadyCancelled"
+    | "alreadyStarted"
+    | "generic",
+    string
+  >
+>;
+
+/** Mensajes al cancelar desde el panel del anfitrión (T10). */
+export const HOST_CANCEL_MESSAGES = {
+  signInRequired: "Inicia sesión con tu cuenta de anfitrión para cancelar la reserva.",
+  sessionExpired: CANCEL_MESSAGES.sessionExpired,
+  profileUnavailable: CANCEL_MESSAGES.profileUnavailable,
+  onlyHosts:
+    "Solo los anfitriones pueden cancelar reservas desde el panel del anfitrión. Si eres el inquilino, cancélala desde «Mis reservas».",
+  notFound:
+    "No hemos encontrado esa reserva entre las de tus casas. Recarga la página para ver tus reservas.",
+  forbidden: CANCEL_MESSAGES.forbidden,
+  alreadyCancelled: CANCEL_MESSAGES.alreadyCancelled,
+  alreadyStarted: CANCEL_MESSAGES.alreadyStarted,
+  generic: CANCEL_MESSAGES.generic,
+} as const;
+
+/**
+ * Traduce el error de la base de datos al cancelar una reserva.
+ * @param messages Textos del inquilino (por defecto) o del anfitrión.
+ */
+export function cancelErrorMessage(
+  error: DbErrorLike,
+  messages: CancelMessages = CANCEL_MESSAGES,
+): string {
   const lower = (error.message ?? "").toLowerCase();
 
   switch (error.code) {
     case "28000":
-      return CANCEL_MESSAGES.signInRequired;
+      return messages.signInRequired;
     case "P0002":
-      return CANCEL_MESSAGES.notFound;
+      return messages.notFound;
     case "42501":
-      return CANCEL_MESSAGES.forbidden;
+      return messages.forbidden;
     case "55000":
       if (lower.includes("ya está cancelada")) {
-        return CANCEL_MESSAGES.alreadyCancelled;
+        return messages.alreadyCancelled;
       }
       if (lower.includes("posterior a hoy")) {
-        return CANCEL_MESSAGES.alreadyStarted;
+        return messages.alreadyStarted;
       }
-      return CANCEL_MESSAGES.generic;
+      return messages.generic;
     // PostgREST: JWT caducado o no válido.
     case "PGRST301":
     case "PGRST303":
-      return CANCEL_MESSAGES.sessionExpired;
+      return messages.sessionExpired;
     default:
-      return CANCEL_MESSAGES.generic;
+      return messages.generic;
   }
 }

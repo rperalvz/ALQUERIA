@@ -44,7 +44,7 @@ export type MyBooking = Readonly<{
 const isoDate = z.string().refine(isValidIsoDate);
 const timestamp = z.string().refine((value) => !Number.isNaN(Date.parse(value)));
 
-const myBookingRowSchema = z.object({
+export const myBookingRowSchema = z.object({
   id: z.string().min(1),
   house_id: z.string().min(1),
   check_in: isoDate,
@@ -61,6 +61,35 @@ const myBookingRowSchema = z.object({
   }),
 });
 
+/** Fila de `bookings` (con su casa) ya validada por `myBookingRowSchema`. */
+export type MyBookingRow = z.infer<typeof myBookingRowSchema>;
+
+/**
+ * Convierte una fila validada en reserva. `null` si las fechas no forman una
+ * estancia válida (no debería ocurrir: lo garantiza la base de datos, R-02).
+ */
+export function toMyBooking(row: MyBookingRow): MyBooking | null {
+  const nights = countNights(row.check_in, row.check_out);
+  if (nights === null) {
+    return null;
+  }
+  return {
+    id: row.id,
+    houseId: row.house_id,
+    houseTitle: row.houses.title,
+    houseProvince: row.houses.province,
+    mainPhotoPath: pickMainPhotoPath(row.houses.house_photos),
+    checkIn: row.check_in,
+    checkOut: row.check_out,
+    nights,
+    guests: row.guests,
+    totalCents: toCents(row.total_price),
+    status: row.status,
+    cancelledBy: row.cancelled_by,
+    cancelledAt: row.cancelled_at,
+  };
+}
+
 /**
  * Convierte las filas devueltas por Supabase en reservas.
  * @returns `null` si alguna fila no tiene el formato esperado (se trata como
@@ -73,25 +102,11 @@ export function parseMyBookingRows(rows: unknown): MyBooking[] | null {
   }
   const bookings: MyBooking[] = [];
   for (const row of parsed.data) {
-    const nights = countNights(row.check_in, row.check_out);
-    if (nights === null) {
+    const booking = toMyBooking(row);
+    if (booking === null) {
       return null;
     }
-    bookings.push({
-      id: row.id,
-      houseId: row.house_id,
-      houseTitle: row.houses.title,
-      houseProvince: row.houses.province,
-      mainPhotoPath: pickMainPhotoPath(row.houses.house_photos),
-      checkIn: row.check_in,
-      checkOut: row.check_out,
-      nights,
-      guests: row.guests,
-      totalCents: toCents(row.total_price),
-      status: row.status,
-      cancelledBy: row.cancelled_by,
-      cancelledAt: row.cancelled_at,
-    });
+    bookings.push(booking);
   }
   return bookings;
 }
@@ -130,13 +145,13 @@ export function stayPhase(
   return booking.checkOut > today ? "in-progress" : "finished";
 }
 
-export type MyBookingGroups = Readonly<{
+export type MyBookingGroups<T extends MyBooking = MyBooking> = Readonly<{
   /** Confirmadas con entrada posterior a hoy, por entrada ascendente. */
-  upcoming: MyBooking[];
+  upcoming: T[];
   /** Confirmadas en curso o terminadas, las más recientes primero. */
-  past: MyBooking[];
+  past: T[];
   /** Canceladas, las canceladas más recientemente primero. */
-  cancelled: MyBooking[];
+  cancelled: T[];
 }>;
 
 function byId(a: MyBooking, b: MyBooking): number {
@@ -150,11 +165,16 @@ function cancelledTime(booking: MyBooking): number {
 /**
  * Agrupa las reservas en próximas, en curso / pasadas y canceladas, y las
  * ordena (con desempates estables por fecha e id). No modifica la entrada.
+ * Genérica para conservar los datos extra de cada reserva (p. ej. el inquilino
+ * en el panel del anfitrión, T10).
  */
-export function groupMyBookings(bookings: readonly MyBooking[], today: string): MyBookingGroups {
-  const upcoming: MyBooking[] = [];
-  const past: MyBooking[] = [];
-  const cancelled: MyBooking[] = [];
+export function groupMyBookings<T extends MyBooking>(
+  bookings: readonly T[],
+  today: string,
+): MyBookingGroups<T> {
+  const upcoming: T[] = [];
+  const past: T[] = [];
+  const cancelled: T[] = [];
 
   for (const booking of bookings) {
     const phase = stayPhase(booking, today);
@@ -188,15 +208,40 @@ export function groupMyBookings(bookings: readonly MyBooking[], today: string): 
 }
 
 /**
- * Quién canceló, sin leer nombres de `profiles` (P-01). C-01: solo pueden
- * cancelar el inquilino o el anfitrión de la casa, así que cualquier otro id
- * es el anfitrión. `null` (perfil borrado) no se atribuye a nadie.
+ * Quién mira la reserva:
+ *   - "guest": el inquilino, en «Mis reservas» (T09).
+ *   - "host": el anfitrión de la casa, en su panel (T10); `guestId` es el
+ *     inquilino de la reserva.
  */
-export function cancellationLabel(cancelledBy: string | null, userId: string): string {
+export type BookingViewer =
+  | Readonly<{ role: "guest" }>
+  | Readonly<{ role: "host"; guestId: string }>;
+
+const GUEST_VIEWER: BookingViewer = { role: "guest" };
+
+/**
+ * Quién canceló, sin leer nombres de `profiles` (P-01). C-01: solo pueden
+ * cancelar el inquilino o el anfitrión de la casa.
+ *   - Inquilino: cualquier otro id es el anfitrión.
+ *   - Anfitrión: el `guestId` de la reserva es el inquilino; cualquier otro id
+ *     (no debería ocurrir) no se atribuye a nadie.
+ * `null` (perfil borrado) no se atribuye a nadie.
+ */
+export function cancellationLabel(
+  cancelledBy: string | null,
+  userId: string,
+  viewer: BookingViewer = GUEST_VIEWER,
+): string {
   if (cancelledBy === null) {
     return "Cancelada";
   }
-  return cancelledBy === userId ? "Cancelada por ti" : "Cancelada por el anfitrión";
+  if (cancelledBy === userId) {
+    return "Cancelada por ti";
+  }
+  if (viewer.role === "guest") {
+    return "Cancelada por el anfitrión";
+  }
+  return cancelledBy === viewer.guestId ? "Cancelada por el inquilino" : "Cancelada";
 }
 
 const CANCELLATION_DATE_FORMAT = new Intl.DateTimeFormat("es-ES", {
@@ -229,12 +274,17 @@ const PHASE_LABELS: Readonly<Record<Exclude<StayPhase, "cancelled">, string>> = 
  * «Terminada» o, si está cancelada, quién y cuándo («Cancelada por ti el
  * 2 dic 2026»).
  */
-export function bookingStatusText(booking: MyBooking, today: string, userId: string): string {
+export function bookingStatusText(
+  booking: MyBooking,
+  today: string,
+  userId: string,
+  viewer: BookingViewer = GUEST_VIEWER,
+): string {
   const phase = stayPhase(booking, today);
   if (phase !== "cancelled") {
     return PHASE_LABELS[phase];
   }
-  const label = cancellationLabel(booking.cancelledBy, userId);
+  const label = cancellationLabel(booking.cancelledBy, userId, viewer);
   const date = formatCancellationDate(booking.cancelledAt);
   return date === null ? label : `${label} el ${date}`;
 }

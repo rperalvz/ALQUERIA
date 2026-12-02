@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
 import { PanelShell } from "@/components/auth/panel-shell";
+import { HostBookings } from "@/components/host-panel/host-bookings";
 import { HOST_HOME_PATH } from "@/lib/auth/access";
 import { buildPageTitle } from "@/lib/site";
 
@@ -9,20 +11,42 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-export default function HostDashboardPage() {
+type HostDashboardPageProps = Readonly<{
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}>;
+
+/**
+ * Panel del anfitrión (solo anfitriones, comprobado en el servidor por
+ * PanelShell). Cada bloque es una `<section>` con su `<h2>`: T11 (publicar
+ * casa) y T13 (estadísticas) añadirán las suyas aquí.
+ */
+export default function HostDashboardPage({ searchParams }: HostDashboardPageProps) {
   return (
     <PanelShell role="host" returnTo={HOST_HOME_PATH}>
       {(user) => (
-        <section className="flex flex-col gap-3">
-          <h1 className="text-3xl font-bold tracking-tight text-emerald-800">
-            Panel del anfitrión
-          </h1>
-          <p className="text-stone-700">Hola, {user.fullName}.</p>
-          <p className="text-stone-600">
-            Aquí podrás ver las reservas de tus casas, publicar casas nuevas y consultar tus
-            estadísticas. Próximamente.
-          </p>
-        </section>
+        <div className="flex flex-col gap-10">
+          <div className="flex flex-col gap-1">
+            <h1 className="text-3xl font-bold tracking-tight text-emerald-800">
+              Panel del anfitrión
+            </h1>
+            <p className="text-stone-700">Hola, {user.fullName}.</p>
+          </div>
+
+          <section aria-labelledby="host-bookings-title" className="flex flex-col gap-6">
+            <h2 id="host-bookings-title" className="text-2xl font-semibold text-stone-900">
+              Reservas de tus casas
+            </h2>
+            <Suspense
+              fallback={
+                <p role="status" className="text-stone-500">
+                  Cargando las reservas de tus casas…
+                </p>
+              }
+            >
+              <HostBookings userId={user.id} searchParams={searchParams} />
+            </Suspense>
+          </section>
+        </div>
       )}
     </PanelShell>
   );

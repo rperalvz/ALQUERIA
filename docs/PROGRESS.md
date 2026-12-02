@@ -2,7 +2,7 @@
 
 Estado del desarrollo. Lo mantiene el **Orquestador**: se actualiza en el mismo commit que cierra cada tarea.
 
-**Tarea actual:** T10 — Panel host: reservas + cancelar
+**Tarea actual:** T11 — Publicar casa
 
 ## Tareas
 
@@ -19,8 +19,8 @@ Estados: ⏳ Pendiente · 🔄 En curso · ✅ PASS · ⛔ Bloqueada · ✂️ R
 | T07 | Ficha de casa | ✅ PASS | 1 | [T07-ficha-casa](reviews/T07-ficha-casa.md) |
 | T08 | Reservar | ✅ PASS | 1 | [T08-reservar](reviews/T08-reservar.md) |
 | T09 | Mis reservas + cancelar (guest) | ✅ PASS | 1 | [T09-mis-reservas-cancelar](reviews/T09-mis-reservas-cancelar.md) |
-| T10 | Panel host: reservas + cancelar | 🔄 En curso | — | — |
-| T11 | Publicar casa | ⏳ Pendiente | — | — |
+| T10 | Panel host: reservas + cancelar | ✅ PASS | 1 | [T10-panel-host](reviews/T10-panel-host.md) |
+| T11 | Publicar casa | 🔄 En curso | — | — |
 | T12 | Valorar estancia | ⏳ Pendiente | — | — |
 | T13 | Estadísticas | ⏳ Pendiente | — | — |
 | T14 | *(Opcional)* Subida de fotos | ⏳ Pendiente | — | — |
@@ -91,7 +91,9 @@ Las pruebas de mutación de Testing (las más caras) se reservan para tareas que
 - 2026-12-02 — T09, T10 y T11 seguidas sin intervención del usuario (decisión del usuario), con un commit por tarea. El usuario sube al terminar T11, después de aplicar la migración de T10.
 - 2026-12-02 — T11 (decisiones del usuario): (1) se publica sin fotos; el catálogo y la ficha muestran una imagen genérica si la casa no tiene fotos, y la subida sigue en T14. (2) Provincia como lista cerrada de las 50 provincias más Ceuta y Melilla, con los nombres del seed («Girona», «Navarra», «Valencia»…).
 - 2026-12-02 — T09: `/mis-reservas` agrupa las reservas en Próximas, En curso y pasadas y Canceladas. La lógica está en `src/lib/bookings/my-bookings.ts` y `cancel.ts`: comprobación previa con `canCancel` y luego `rpc("cancel_booking")`. Tras cancelar se redirige a `?cancelada=<id>` para mostrar el aviso. La tarjeta (`BookingItem`) tiene un hueco `actions` para «Valorar» en T12.
-- 2026-12-02 — Deuda (T16): el botón «Cancelar reserva» necesita JavaScript para el paso de confirmación; se podría resolver con `<details>` o `<dialog>`. El aviso `?cancelada=` sigue visible al recargar.
+- 2026-12-02 — Deuda (T16): el botón «Cancelar reserva» necesita JavaScript para el paso de confirmación; se podría resolver con `<details>` o `<dialog>`. El aviso `?cancelada=` sigue visible al recargar. La redirección tras cancelar como anfitrión no conserva `?casa=`.
+- 2026-12-02 — T10: el panel `/anfitrion` muestra las reservas de las casas del anfitrión con el nombre del inquilino (`src/lib/bookings/host-bookings.ts`, `host-cancel.ts`, `src/components/host-panel/`). La migración `20261202150000_host_guest_names.sql` amplía `private.visible_profile_names()` con los inquilinos de las casas de `auth.uid()`; la vista `profile_names` no cambia. Encabezados de la página: `h1` y una sección `h2` por bloque, así que T11 y T13 añaden sus `h2`.
+- 2026-12-02 — **Pendiente del usuario antes de subir:** aplicar `supabase/migrations/20261202150000_host_guest_names.sql` en el SQL Editor (pegar el archivo entero). Después, comprobar que (1) `pg_get_functiondef('private.visible_profile_names()'::regprocedure)` contiene `h.host_id = ( SELECT auth.uid()`; (2) sigue con SECURITY DEFINER y `search_path=""`; (3) anon puede ejecutarla pero ni anon ni authenticated tienen USAGE sobre `private`; (4) en Advisors → Security no aparecen avisos nuevos; (5) `GET /rest/v1/profile_names` como anon devuelve lo mismo que antes.
 
 ## Bloqueos
 

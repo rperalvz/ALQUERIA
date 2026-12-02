@@ -3,25 +3,44 @@
 import { useActionState, useEffect, useId, useRef, useState } from "react";
 
 import { FormMessage } from "@/components/auth/form-field";
-import { cancelMyBooking } from "@/lib/bookings/actions";
+import { cancelBookingAsHost, cancelMyBooking } from "@/lib/bookings/actions";
 import { INITIAL_CANCEL_STATE } from "@/lib/bookings/form-state";
 
-type CancelBookingFormProps = Readonly<{
-  bookingId: string;
-  houseTitle: string;
-  /** Fechas de la estancia en texto ("del … al …"), para los nombres accesibles. */
-  stayLabel: string;
-}>;
+type CancelBookingFormProps = Readonly<
+  {
+    bookingId: string;
+    houseTitle: string;
+    /** Fechas de la estancia en texto ("del … al …"), para los nombres accesibles. */
+    stayLabel: string;
+  } & (
+    | {
+        /** «Mis reservas» del inquilino (T09). Por defecto. */
+        audience?: "guest";
+      }
+    | {
+        /** Panel del anfitrión (T10): cancela una reserva de una casa suya. */
+        audience: "host";
+        /** Nombre del inquilino (o «Inquilino»), para la pregunta y los nombres accesibles. */
+        guestName: string;
+      }
+  )
+>;
 
 /**
  * Cancelar una reserva en dos pasos, sin `window.confirm`: el botón muestra
  * una confirmación en el propio componente y el foco se mueve a ella (y vuelve
  * al botón si se descarta). Solo se renderiza para reservas que se pueden
  * cancelar (C-02, lo decide el servidor); la Server Action y `cancel_booking`
- * lo vuelven a comprobar.
+ * lo vuelven a comprobar. Lo usan el inquilino («Mis reservas», T09) y el
+ * anfitrión (su panel, T10), cada uno con su Server Action.
  */
-export function CancelBookingForm({ bookingId, houseTitle, stayLabel }: CancelBookingFormProps) {
-  const [state, formAction, pending] = useActionState(cancelMyBooking, INITIAL_CANCEL_STATE);
+export function CancelBookingForm(props: CancelBookingFormProps) {
+  const { bookingId, houseTitle, stayLabel } = props;
+  const isHost = props.audience === "host";
+  const [state, formAction, pending] = useActionState(
+    isHost ? cancelBookingAsHost : cancelMyBooking,
+    INITIAL_CANCEL_STATE,
+  );
   const [confirming, setConfirming] = useState(false);
   const questionId = useId();
   const questionRef = useRef<HTMLParagraphElement>(null);
@@ -45,7 +64,9 @@ export function CancelBookingForm({ bookingId, houseTitle, stayLabel }: CancelBo
     setConfirming(next);
   };
 
-  const context = ` en ${houseTitle}, ${stayLabel}`;
+  const context = isHost
+    ? ` de ${props.guestName} en ${houseTitle}, ${stayLabel}`
+    : ` en ${houseTitle}, ${stayLabel}`;
 
   return (
     <div className="flex flex-col gap-3">
@@ -63,8 +84,18 @@ export function CancelBookingForm({ bookingId, houseTitle, stayLabel }: CancelBo
             tabIndex={-1}
             className="text-sm text-amber-950 focus:outline-none"
           >
-            ¿Seguro que quieres cancelar tu reserva en <strong>{houseTitle}</strong> {stayLabel}? Las
-            fechas quedarán libres para otros huéspedes y no se puede deshacer.
+            {isHost ? (
+              <>
+                ¿Seguro que quieres cancelar la reserva de <strong>{props.guestName}</strong> en{" "}
+                <strong>{houseTitle}</strong> {stayLabel}? Las fechas quedarán libres para otros
+                huéspedes y no se puede deshacer.
+              </>
+            ) : (
+              <>
+                ¿Seguro que quieres cancelar tu reserva en <strong>{houseTitle}</strong> {stayLabel}?
+                Las fechas quedarán libres para otros huéspedes y no se puede deshacer.
+              </>
+            )}
           </p>
           <div className="flex flex-wrap gap-2">
             <button

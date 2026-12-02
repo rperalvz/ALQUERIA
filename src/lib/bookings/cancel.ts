@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { GUEST_HOME_PATH } from "@/lib/auth/access";
 import type { BookingUser } from "@/lib/bookings/access";
-import { CANCEL_MESSAGES, cancelErrorMessage } from "@/lib/bookings/errors";
+import { CANCEL_MESSAGES, cancelErrorMessage, type CancelMessages } from "@/lib/bookings/errors";
 import { canCancel } from "@/lib/bookings/my-bookings";
 import { isValidIsoDate, todayMadrid } from "@/lib/dates";
 
@@ -83,20 +83,36 @@ export async function cancelBooking(
     return failure(CANCEL_MESSAGES.generic);
   }
 
+  return cancelCheckedBooking(supabase, bookingId.data, row.data, now, CANCEL_MESSAGES);
+}
+
+/**
+ * Última parte de cancelar, común al inquilino (T09) y al anfitrión (T10),
+ * una vez comprobado que la reserva es suya o de una de sus casas (C-01):
+ * C-02 (sigue confirmada y su entrada es posterior a hoy en Madrid) y después
+ * `rpc("cancel_booking")`, la única vía de cambio (C-03, C-04, C-05).
+ */
+export async function cancelCheckedBooking(
+  supabase: SupabaseClient,
+  bookingId: string,
+  row: Readonly<{ status: "confirmed" | "cancelled"; check_in: string }>,
+  now: Date,
+  messages: CancelMessages,
+): Promise<CancelBookingResult> {
   // C-02
-  if (row.data.status === "cancelled") {
-    return failure(CANCEL_MESSAGES.alreadyCancelled);
+  if (row.status === "cancelled") {
+    return failure(messages.alreadyCancelled);
   }
-  if (!canCancel({ status: row.data.status, checkIn: row.data.check_in }, todayMadrid(now))) {
-    return failure(CANCEL_MESSAGES.alreadyStarted);
+  if (!canCancel({ status: row.status, checkIn: row.check_in }, todayMadrid(now))) {
+    return failure(messages.alreadyStarted);
   }
 
   // C-03, C-04 y C-05: la única vía de cambio es la función de la base de datos.
-  const { error: rpcError } = await supabase.rpc("cancel_booking", { booking_id: bookingId.data });
+  const { error: rpcError } = await supabase.rpc("cancel_booking", { booking_id: bookingId });
   if (rpcError) {
-    return failure(cancelErrorMessage(rpcError));
+    return failure(cancelErrorMessage(rpcError, messages));
   }
-  return { status: "success", bookingId: bookingId.data };
+  return { status: "success", bookingId };
 }
 
 /** Parámetro de «Mis reservas» con la reserva recién cancelada. */

@@ -3,12 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { GUEST_HOME_PATH } from "@/lib/auth/access";
+import { GUEST_HOME_PATH, HOST_HOME_PATH } from "@/lib/auth/access";
 import { getCurrentUser, type CurrentUser } from "@/lib/auth/current-user";
 import { readFormFields } from "@/lib/auth/schemas";
 import { cancelBooking, cancelledNoticePath } from "@/lib/bookings/cancel";
 import { createBooking } from "@/lib/bookings/create";
-import { BOOKING_MESSAGES, CANCEL_MESSAGES } from "@/lib/bookings/errors";
+import { cancelHostBooking, hostCancelledNoticePath } from "@/lib/bookings/host-cancel";
+import { BOOKING_MESSAGES, CANCEL_MESSAGES, HOST_CANCEL_MESSAGES } from "@/lib/bookings/errors";
 import type { BookingFormState, CancelBookingFormState } from "@/lib/bookings/form-state";
 import { createClient } from "@/lib/supabase/server";
 
@@ -64,5 +65,41 @@ export async function cancelMyBooking(
   }
 
   revalidatePath(GUEST_HOME_PATH);
+  // El anfitrión de la casa la ve ahora como «Cancelada por el inquilino».
+  revalidatePath(HOST_HOME_PATH);
   redirect(cancelledNoticePath(result.bookingId));
+}
+
+/**
+ * Cancelar una reserva de una casa propia desde el panel del anfitrión (T10,
+ * C-01..C-04). Es un endpoint público: comprueba sesión y rol host en el
+ * servidor (un inquilino recibe un rechazo claro), valida el id con zod,
+ * comprueba que la reserva es de una de sus casas y cancela solo vía
+ * `cancel_booking` (ver `cancelHostBooking`).
+ *
+ * Si cancela, revalida el panel y «Mis reservas» (el inquilino la verá como
+ * «Cancelada por el anfitrión») y redirige al panel con el aviso de éxito.
+ */
+export async function cancelBookingAsHost(
+  _previous: CancelBookingFormState,
+  formData: FormData,
+): Promise<CancelBookingFormState> {
+  const raw = readFormFields(formData, ["bookingId"]);
+
+  let user: CurrentUser | null;
+  try {
+    user = await getCurrentUser();
+  } catch {
+    return { status: "error", message: HOST_CANCEL_MESSAGES.profileUnavailable };
+  }
+
+  const supabase = await createClient();
+  const result = await cancelHostBooking({ supabase, user, now: new Date() }, raw);
+  if (result.status === "error") {
+    return result;
+  }
+
+  revalidatePath(HOST_HOME_PATH);
+  revalidatePath(GUEST_HOME_PATH);
+  redirect(hostCancelledNoticePath(result.bookingId));
 }
