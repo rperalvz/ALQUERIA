@@ -2,7 +2,7 @@
 
 Estado del desarrollo. Lo mantiene el **Orquestador**: se actualiza en el mismo commit que cierra cada tarea.
 
-**Tarea actual:** T07 — Ficha de casa
+**Tarea actual:** T08 — Reservar
 
 ## Tareas
 
@@ -16,7 +16,7 @@ Estados: ⏳ Pendiente · 🔄 En curso · ✅ PASS · ⛔ Bloqueada · ✂️ R
 | T04 | Seed: casas, fotos, usuarios de prueba | ✅ PASS | 2 | [T04-seed](reviews/T04-seed.md) |
 | T05 | Auth con roles | ✅ PASS | 2 | [T05-auth-roles](reviews/T05-auth-roles.md) |
 | T06 | Catálogo + filtros | ✅ PASS | 1 | [T06-catalogo-filtros](reviews/T06-catalogo-filtros.md) |
-| T07 | Ficha de casa | ⏳ Pendiente | — | — |
+| T07 | Ficha de casa | ✅ PASS | 1 | [T07-ficha-casa](reviews/T07-ficha-casa.md) |
 | T08 | Reservar | ⏳ Pendiente | — | — |
 | T09 | Mis reservas + cancelar (guest) | ⏳ Pendiente | — | — |
 | T10 | Panel host: reservas + cancelar | ⏳ Pendiente | — | — |
@@ -77,6 +77,8 @@ Las pruebas de mutación de Testing (las más caras) se reservan para tareas que
 - 2026-12-02 — T06: el nombre de la app es «Alquería» (`SITE_NAME`); «casas rurales» queda solo en `SITE_DESCRIPTION` (decisión del usuario).
 - 2026-12-02 — T06: disponibilidad vía `public.unavailable_house_ids(date, date)` (wrapper INVOKER sobre `private.unavailable_house_ids`, SECURITY DEFINER), que devuelve solo ids de casas ocupadas sin exponer `bookings`. Se filtra en la app con `excludeUnavailable`; si el RPC falla se muestra error, nunca un catálogo sin filtrar. Provincia como `<select>` con fallback a texto. Las tarjetas enlazan a `/casas/<id>` (404 hasta T07).
 - 2026-12-02 — T06: migración `20261202140000_catalog_availability.sql` aplicada en producción y verificada: ambas funciones existen (la privada SECURITY DEFINER, el wrapper INVOKER, las dos con `search_path` vacío); EXECUTE solo para anon/authenticated (ni PUBLIC ni service_role); sin USAGE sobre `private`; el RPC por REST como anon responde 200 con `p_check_in`/`p_check_out`; `bookings` sigue dando 42501 a anon; el esquema `private` no está expuesto en la API. Avisos del linter sin novedades (solo `cancel_booking` y la protección de contraseñas filtradas, ya existentes).
+- 2026-12-02 — T07: ficha pública en `/casas/[id]`; nombres de anfitrión y autores de valoraciones desde `profile_names`. La media/distribución está en `src/lib/reviews/stats.ts` (`computeReviewStats`), para reutilizarla en T13. Sin botón «Reservar» hasta T08.
+- 2026-12-02 — Deuda (T16): con `cacheComponents`, `/casas/abc` y los ids inexistentes muestran la UI «Casa no encontrada» con HTTP 200 + `noindex`, no con 404 real (Next 16.4 fija el 200 en el shell prerenderizado). Un 404 HTTP real exige validar/responder en `src/proxy.ts`. No incumple SPEC/DIRECTRICES; se decide en T16 si compensa. Observaciones menores de Testing para T16: envolver `not-found.tsx` en `<main>` y título «Casa no encontrada | Alquería»; test de `starShare(2, 3) === 67`.
 - 2026-12-02 — Para T08: traducir SQLSTATE `23P01` (solape) y `23514` (capacidad/fecha) a mensajes comprensibles.
 
 ## Bloqueos
