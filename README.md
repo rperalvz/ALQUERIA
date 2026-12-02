@@ -8,7 +8,7 @@ Aplicación web sencilla, al estilo de Airbnb, para que **anfitriones** publique
 
 ## Acceso rápido
 
-- **App:** _Pendiente (primer despliegue en T02)_
+- **App:** https://alqueria-woad.vercel.app
 - **Usuarios de prueba:** _facilitados en la entrega_ (un anfitrión y un inquilino)
 
 ## Qué hace
@@ -69,11 +69,48 @@ Next.js (App Router) · TypeScript estricto · Tailwind CSS · Supabase (Postgre
 
 ## Estructura
 
-_Pendiente_
+```
+src/app/              rutas y páginas (App Router)
+src/components/       componentes de UI reutilizables
+src/lib/              lógica pura, validaciones (zod) y clientes de Supabase
+src/proxy.ts          refresco de la sesión de Supabase en cada petición
+supabase/migrations/  esquema, restricciones, triggers y RLS (SQL)
+supabase/tests/       tests SQL de las reglas de negocio (Postgres en Docker)
+docs/                 SPEC, PROGRESS, DIRECTRICES y revisiones
+```
 
 ## Ejecutar en local
 
-_Pendiente_
+Requisitos: Node 20+ y npm. Docker solo para los tests de base de datos.
+
+```bash
+npm install                # instala dependencias y el hook de commitlint
+cp .env.example .env.local # y rellena las variables (ver abajo)
+npm run dev                # http://localhost:3000
+```
+
+Variables de `.env.local` (en *Project Settings → API* de Supabase):
+
+| Variable | Valor | Dónde |
+|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | `https://<ref>.supabase.co` | Local y Vercel (tipo *Config*, no *Secret*) |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Clave pública `sb_publishable_…` | Local y Vercel (tipo *Config*, no *Secret*) |
+
+Las variables `NEXT_PUBLIC_*` se incrustan al compilar: si se cambian en Vercel hay que volver a desplegar.
+Las claves secretas de Supabase nunca llevan el prefijo `NEXT_PUBLIC_`.
+
+Checks de calidad:
+
+```bash
+npm run lint && npm run typecheck && npm test && npm run build
+npm run test:db            # aplica las migraciones en un Postgres temporal (Docker) y prueba las reglas
+```
+
+### Base de datos
+
+Las migraciones de `supabase/migrations/` se aplican a mano en el **SQL Editor** de Supabase,
+en orden por nombre de archivo, pegando cada archivo entero y ejecutándolo. Cada archivo va en una
+transacción: si falla, no deja cambios a medias. Antes, `npm run test:db` las prueba en local.
 
 ## Estado y alcance
 

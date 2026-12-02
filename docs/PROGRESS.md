@@ -45,9 +45,11 @@ Estados: ⏳ Pendiente · 🔄 En curso · ✅ PASS · ⛔ Bloqueada · ✂️ R
 - 2026-12-02 — T03: privilegios mínimos (`revoke all` + GRANTs explícitos); el rol es inmutable vía GRANT de columna (`update(full_name)`). El registro falla si faltan `role` o `full_name` en `user_metadata`.
 - 2026-12-02 — Para T04: los usuarios de prueba deben crearse con `user_metadata` {role, full_name}; "Add user" del Dashboard sin metadatos falla.
 - 2026-12-02 — Para T05: el rol se lee de `public.profiles`, nunca de `user_metadata`/JWT (el usuario puede editar sus metadatos). Validar `role` y `full_name` con zod antes de `signUp` (Supabase devuelve un error genérico si falla el trigger).
+- 2026-12-02 — T03: las 4 migraciones están aplicadas en el Supabase de producción (SQL Editor) y el código está desplegado en Vercel.
+- 2026-12-02 — Perfiles: hoy `anon` puede leer `profiles` entera (nombre y rol de todos). El usuario decide restringirlo en T05 como medida provisional (regla P-01 en SPEC). Se revisará más adelante para dejarlo definitivo.
+- 2026-12-02 — Para T04: el seed necesita la clave secreta de Supabase (`sb_secret_…`) en `.env.local` como `SUPABASE_SECRET_KEY` (solo servidor/scripts, nunca `NEXT_PUBLIC_`, no hace falta en Vercel). Develop debe añadirla a `.env.example` vacía. El seed escribe en el Supabase real: confirmar con el usuario quién lo ejecuta antes de lanzarlo.
 - 2026-12-02 — Para T08: traducir SQLSTATE `23P01` (solape) y `23514` (capacidad/fecha) a mensajes comprensibles.
 
 ## Bloqueos
 
-- 2026-12-02 — T03: migraciones aprobadas en local; falta que el usuario las aplique en el SQL Editor de Supabase (necesario antes de T04).
 

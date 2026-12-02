@@ -72,6 +72,11 @@ Fotos en Supabase Storage, bucket público `house-photos`, ruta `<house_id>/<n>.
 | H-01 | Solo un `host` crea casas, y solo él edita las suyas | RLS |
 | H-02 | `price_per_night > 0`, `max_guests >= 1`, `bedrooms >= 1` | zod + `CHECK` |
 
+### Perfiles
+| Código | Regla | Garantía |
+|---|---|---|
+| P-01 | Un visitante no puede listar los perfiles (nombre y rol de todos los usuarios). Solo se expone el nombre visible que haga falta (anfitrión de una casa, autor de una valoración); cada usuario lee su propio perfil completo. *Provisional: se revisará para dejarlo definitivo.* | RLS / vista o función con columnas mínimas |
+
 ## 5. Búsqueda y filtros
 
 Filtros combinables en el catálogo: provincia · nº de personas (`max_guests >= n`) · precio máximo por noche ·
@@ -95,7 +100,7 @@ Cada tarea pasa por el bucle Develop → Testing hasta PASS. Rastro en `docs/rev
 | T02 | Supabase: clientes con `@supabase/ssr`, `.env.example`, **primer despliegue en Vercel** | URL de producción pública en incógnito |
 | T03 | Esquema + RLS + restricciones (secciones 3 y 4) como migraciones en `supabase/migrations/` | Todas las tablas con RLS; R-01 probada con un insert solapado |
 | T04 | Seed: 8–10 casas, fotos optimizadas en Storage, usuarios de prueba (1 host, 1 guest) | Catálogo con datos y fotos visibles |
-| T05 | Auth: registro con rol, login, logout, protección de rutas por rol | Un guest no entra en el panel de host y viceversa |
+| T05 | Auth: registro con rol, login, logout, protección de rutas por rol; restringir la lectura de perfiles (P-01) | Un guest no entra en el panel de host y viceversa; un visitante no lista perfiles |
 | T06 | Catálogo + filtros (sección 5) | Cada filtro testeado, incluida la disponibilidad |
 | T07 | Ficha de casa: galería, datos, valoraciones y media | Visible sin login |
 | T08 | Reservar: formulario, cálculo de precio, errores de solape y capacidad | R-01..R-06 cubiertas con tests |
