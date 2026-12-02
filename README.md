@@ -76,6 +76,7 @@ src/lib/              lógica pura, validaciones (zod) y clientes de Supabase
 src/proxy.ts          refresco de la sesión de Supabase en cada petición
 supabase/migrations/  esquema, restricciones, triggers y RLS (SQL)
 supabase/tests/       tests SQL de las reglas de negocio (Postgres en Docker)
+supabase/seed/        seed de datos de prueba, su verificación y las fotos (.webp)
 docs/                 SPEC, PROGRESS, DIRECTRICES y revisiones
 ```
 
@@ -96,8 +97,13 @@ Variables de `.env.local` (en *Project Settings → API* de Supabase):
 | `NEXT_PUBLIC_SUPABASE_URL` | `https://<ref>.supabase.co` | Local y Vercel (tipo *Config*, no *Secret*) |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Clave pública `sb_publishable_…` | Local y Vercel (tipo *Config*, no *Secret*) |
 
+| `SUPABASE_SECRET_KEY` | Clave secreta `sb_secret_…` | Solo local, para el seed. **No** va en Vercel |
+| `SEED_HOST_PASSWORD` | Contraseña del anfitrión de prueba (mín. 6 caracteres) | Solo local, para el seed |
+| `SEED_GUEST_PASSWORD` | Contraseña del inquilino de prueba (mín. 6 caracteres) | Solo local, para el seed |
+
 Las variables `NEXT_PUBLIC_*` se incrustan al compilar: si se cambian en Vercel hay que volver a desplegar.
-Las claves secretas de Supabase nunca llevan el prefijo `NEXT_PUBLIC_`.
+Las claves secretas de Supabase nunca llevan el prefijo `NEXT_PUBLIC_` y la app no las usa:
+`SUPABASE_SECRET_KEY` solo la leen los scripts del seed.
 
 Checks de calidad:
 
@@ -105,6 +111,27 @@ Checks de calidad:
 npm run lint && npm run typecheck && npm test && npm run build
 npm run test:db            # aplica las migraciones en un Postgres temporal (Docker) y prueba las reglas
 ```
+
+### Datos de prueba (seed)
+
+Requiere Node 22.18+ (los scripts son TypeScript y se ejecutan con el *type stripping* de Node,
+sin compilar) y las migraciones ya aplicadas. Lee `.env.local`.
+
+```bash
+npm run seed         # crea o actualiza 1 anfitrión, 1 inquilino, las casas y sus fotos
+npm run seed:check   # verifica el resultado con la clave pública, como el catálogo
+```
+
+- El seed es **idempotente**: se puede repetir sin duplicar usuarios, casas, fotos ni objetos de Storage.
+  Los usuarios se reutilizan por email y su contraseña se actualiza con la de `.env.local`.
+- Si falta alguna variable, falla antes de tocar nada y dice cuál.
+- La clave secreta solo se usa para crear los usuarios (Auth) y subir las fotos (Storage); las
+  tablas las escribe con la sesión del anfitrión de prueba, a través de RLS, como lo haría la app.
+- Usuarios de prueba: `anfitrion@alqueria.test` (host) e `inquilino@alqueria.test` (guest).
+- Datos en `supabase/seed/data.mts`; fotos optimizadas (`.webp`, ≤ 1280 px por lado, < 200 KB) en
+  `supabase/seed/photos/`, con sus créditos y licencias en `supabase/seed/photos/CREDITS.md`.
+- Para cambiar las fotos: descarga los originales a una carpeta local con nombres `<slug>-<n>.jpg`
+  y ejecuta `npm run seed:photos -- <carpeta>` (las optimiza con `sharp`; no forma parte del seed).
 
 ### Base de datos
 

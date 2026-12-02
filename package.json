@@ -10,6 +10,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:db": "bash supabase/tests/run.sh",
+    "seed": "node --env-file-if-exists=.env.local supabase/seed/seed.mts",
+    "seed:check": "node --env-file-if-exists=.env.local supabase/seed/check.mts",
+    "seed:photos": "node supabase/seed/photos.mts",
     "prepare": "husky"
   },
   "dependencies": {
@@ -30,6 +33,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "husky": "^9.1.7",
+    "sharp": "^0.35.6",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
     "vitest": "^4.1.12"
