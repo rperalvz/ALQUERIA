@@ -73,9 +73,9 @@ Las pruebas de mutación de Testing (las más caras) se reservan para tareas que
 - 2026-12-02 — Acceso a Supabase de producción mediante el MCP oficial en modo solo lectura (`read_only=true`, ámbito local del usuario). Develop y Testing tienen sus herramientas de lectura; las migraciones las sigue aplicando el usuario en el SQL Editor. Confirmado: `service_role` no tiene privilegios sobre `public`.
 - 2026-12-02 — T05: confirmación de email desactivada en Supabase (Authentication → Email → "Confirm email" off); el registro inicia sesión al momento (decisión del usuario).
 - 2026-12-02 — T05/P-01: `profiles` solo la lee su dueño; los nombres visibles (anfitrión con casas, autor de valoraciones) se leen de la vista `public.profile_names` (id, full_name) sobre `private.visible_profile_names()` (SECURITY DEFINER, esquema no expuesto). Para T06/T07/T12: leer nombres con `profile_names` y `.in("id", ids)`; PostgREST no puede hacer el embed `profiles(full_name)` sobre la vista. Rol equivocado → aviso 403 con HTTP 200 (contenido nunca enviado).
+- 2026-12-02 — Migración de P-01 aplicada en producción y verificada: anon recibe 42501 en `profiles`, `profile_names` devuelve solo al anfitrión de prueba, sin USAGE sobre `private`, sin avisos nuevos del linter; `seed:check` OK.
 - 2026-12-02 — Para T08: traducir SQLSTATE `23P01` (solape) y `23514` (capacidad/fecha) a mensajes comprensibles.
 
 ## Bloqueos
 
-- 2026-12-02 — Antes de T06: el usuario debe aplicar `supabase/migrations/20261202130000_profiles_privacy.sql` en el SQL Editor de producción. Verificar con el MCP (anon sin SELECT en `profiles`, `profile_names` con solo el anfitrión de prueba, sin `security_definer_view` en los avisos) y quitar esta entrada.
 
