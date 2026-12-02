@@ -2,7 +2,7 @@
 
 Estado del desarrollo. Lo mantiene el **Orquestador**: se actualiza en el mismo commit que cierra cada tarea.
 
-**Tarea actual:** T02 — Supabase + primer despliegue en Vercel
+**Tarea actual:** T03 — Esquema + RLS + restricciones
 
 ## Tareas
 
@@ -11,7 +11,7 @@ Estados: ⏳ Pendiente · 🔄 En curso · ✅ PASS · ⛔ Bloqueada · ✂️ R
 | # | Tarea | Estado | Iteraciones | Revisión |
 |---|---|---|---|---|
 | T01 | Setup: Next.js + TS + Tailwind + ESLint + Vitest + Husky/commitlint | ✅ PASS | 2 | [T01-setup](reviews/T01-setup.md) |
-| T02 | Supabase + primer despliegue en Vercel | 🔄 En curso | 1 | [T02-supabase-vercel](reviews/T02-supabase-vercel.md) |
+| T02 | Supabase + primer despliegue en Vercel | ✅ PASS | 2 | [T02-supabase-vercel](reviews/T02-supabase-vercel.md) |
 | T03 | Esquema + RLS + restricciones | ⏳ Pendiente | — | — |
 | T04 | Seed: casas, fotos, usuarios de prueba | ⏳ Pendiente | — | — |
 | T05 | Auth con roles | ⏳ Pendiente | — | — |
@@ -38,7 +38,7 @@ Estados: ⏳ Pendiente · 🔄 En curso · ✅ PASS · ⛔ Bloqueada · ✂️ R
 - 2026-12-02 — Commits sin atribución a Claude (sin `Co-Authored-By`), por decisión del usuario; aplicado como política gestionada del equipo.
 - 2026-12-02 — T02: despliegue vía GitHub + importación en el panel de Vercel (decisión del usuario).
 - 2026-12-02 — T02: si faltan las variables de Supabase, el proxy lanza `EnvError` y todas las rutas dan 500 (fallo rápido, D-07). Las `NEXT_PUBLIC_*` se fijan en el build: definirlas en Vercel antes de desplegar.
+- 2026-12-02 — T02: producción en https://alqueria-woad.vercel.app. En Vercel, las variables `NEXT_PUBLIC_*` van como tipo Config (no Secret) y la clave se llama `NEXT_PUBLIC_SUPABASE_ANON_KEY` (valor `sb_publishable_…`).
 
 ## Bloqueos
 
-- 2026-12-02 — T02: el despliegue espera al usuario (proyecto Supabase, push a GitHub, importación en Vercel con variables). Código aprobado en la iteración 1.

@@ -32,3 +32,37 @@ Valoración de la decisión de Develop (fallar rápido si faltan las variables):
 
 Al terminar borré `.next`, que es un artefacto ignorado por git; `next-env.d.ts` se habrá regenerado con el build y también está ignorado. No se ha modificado ningún archivo rastreado.
 ```
+
+## Iteración 2 — PASS (despliegue)
+
+Contexto: el primer despliegue daba 500 (`EnvError: NEXT_PUBLIC_SUPABASE_ANON_KEY: falta la variable`). En Vercel la clave estaba como `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` y de tipo Secret. El usuario la renombró a `NEXT_PUBLIC_SUPABASE_ANON_KEY`, la puso como Config y redesplegó. No hubo cambios de código.
+
+```
+VEREDICTO: PASS
+Tarea: T02 — Supabase: clientes con `@supabase/ssr`, `.env.example` y primer despliegue en Vercel (iteración 2, verificación del despliegue)
+Checks: lint ✔ typecheck ✔ test ✔ (17/17) build ✔
+Reglas verificadas: D-01 ✔ D-02 ✔ D-03 ✔ D-04 ✔ D-06 ✔ D-07 ✔ D-08 ✔ (sin cambios de código desde la iteración 1; D-05 no aplica)
+
+Estado del repositorio:
+- `git status` está limpio. HEAD es db7e230 y `git diff db7e230` está vacío, así que no ha cambiado ningún archivo de código desde la iteración 1.
+- Los 4 checks pasan con el `.env.local` del usuario presente. No lo he leído ni mostrado.
+- El build muestra `/` y `/_not-found` como estáticas (○) y `ƒ Proxy (Middleware)`.
+- En `.next/static` del build local no aparece `service_role` ni `sb_secret_`.
+
+Criterio de aceptación "URL de producción pública en incógnito" (https://alqueria-woad.vercel.app), comprobado con curl sin cookies ni credenciales: ✔
+- `GET /`:
+  - Devuelve 200, sin redirecciones (num_redirects=0) y sin cabecera `location`.
+  - `server: Vercel`, `x-matched-path: /`.
+  - Ninguna cabecera `x-vercel-*` indica protección: solo `x-vercel-cache` y `x-vercel-id`.
+  - El HTML contiene "Casas rurales" y `<title>Casas rurales`. No es la página de "Vercel Authentication" ni de login. Una coincidencia con "sso" era un falso positivo: es parte del nombre de un chunk CSS.
+- Con un parámetro anticaché (`/?nocache=…`) también devuelve 200 desde `x-matched-path: /`.
+- Rutas inexistentes: `/noexiste-xyz-123`, `/api/x`, `/houses/abc` y `/_next/static/nope.js` devuelven 404, no 500. `/noexiste-xyz-123` dio `x-vercel-cache: MISS` y `x-matched-path: /404`, así que el proxy se ejecuta con las variables configuradas.
+- Con las cookies basura `sb-abc-auth-token=basura` y `sb-xyz-auth-token.0=base64-zzzz`, `/` devuelve 200, con el contenido "Casas rurales", sin `location` ni `set-cookie` de error.
+- Búsqueda de secretos: ✔
+  - Revisados el HTML de `/`, el de la página 404, el payload RSC (`RSC: 1`) y los 7 assets JS/CSS referenciados (todos 200, incluidos los chunks que se referencian entre sí).
+  - No aparece `service_role` ni `sb_secret_`.
+  - No hay ningún JWT (`eyJ…`), así que tampoco ninguno con `"role":"service_role"`.
+  - Tampoco aparecen la clave publishable ni la URL de Supabase. Es coherente: `/` no usa todavía el cliente de navegador.
+
+Observación, no bloqueante: `/` se sirve desde la caché de la CDN de Vercel (`x-vercel-cache: HIT`) por ser estática. Que el proxy funcione se confirma con la ruta 404 servida en MISS, que habría dado 500 si faltaran las variables.
+```
