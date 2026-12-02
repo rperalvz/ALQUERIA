@@ -96,7 +96,6 @@ Variables de `.env.local` (en *Project Settings → API* de Supabase):
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | `https://<ref>.supabase.co` | Local y Vercel (tipo *Config*, no *Secret*) |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Clave pública `sb_publishable_…` | Local y Vercel (tipo *Config*, no *Secret*) |
-
 | `SUPABASE_SECRET_KEY` | Clave secreta `sb_secret_…` | Solo local, para el seed. **No** va en Vercel |
 | `SEED_HOST_PASSWORD` | Contraseña del anfitrión de prueba (mín. 6 caracteres) | Solo local, para el seed |
 | `SEED_GUEST_PASSWORD` | Contraseña del inquilino de prueba (mín. 6 caracteres) | Solo local, para el seed |

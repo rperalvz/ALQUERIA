@@ -2,7 +2,7 @@
 
 Estado del desarrollo. Lo mantiene el **Orquestador**: se actualiza en el mismo commit que cierra cada tarea.
 
-**Tarea actual:** T04 — Seed: casas, fotos, usuarios de prueba
+**Tarea actual:** T05 — Auth con roles
 
 ## Tareas
 
@@ -13,7 +13,7 @@ Estados: ⏳ Pendiente · 🔄 En curso · ✅ PASS · ⛔ Bloqueada · ✂️ R
 | T01 | Setup: Next.js + TS + Tailwind + ESLint + Vitest + Husky/commitlint | ✅ PASS | 2 | [T01-setup](reviews/T01-setup.md) |
 | T02 | Supabase + primer despliegue en Vercel | ✅ PASS | 2 | [T02-supabase-vercel](reviews/T02-supabase-vercel.md) |
 | T03 | Esquema + RLS + restricciones | ✅ PASS | 2 | [T03-esquema-rls](reviews/T03-esquema-rls.md) |
-| T04 | Seed: casas, fotos, usuarios de prueba | 🔄 En curso | 1 | [T04-seed](reviews/T04-seed.md) |
+| T04 | Seed: casas, fotos, usuarios de prueba | ✅ PASS | 2 | [T04-seed](reviews/T04-seed.md) |
 | T05 | Auth con roles | ⏳ Pendiente | — | — |
 | T06 | Catálogo + filtros | ⏳ Pendiente | — | — |
 | T07 | Ficha de casa | ⏳ Pendiente | — | — |
@@ -53,6 +53,7 @@ Estados: ⏳ Pendiente · 🔄 En curso · ✅ PASS · ⛔ Bloqueada · ✂️ R
 - 2026-12-02 — T04: las contraseñas de los usuarios de prueba van en `.env.local` (`SEED_HOST_PASSWORD`, `SEED_GUEST_PASSWORD`), nunca en el repo (decisión del usuario).
 - 2026-12-02 — T04: la descarga automática de fotos (Unsplash/Pexels sin clave de API) fue denegada; el usuario descargó 29 fotos de Pexels (licencia Pexels) a mano y las asignó de forma provisional. Sin autor/URL por foto. Se ajustarán más adelante.
 - 2026-12-02 — T04: en producción `service_role` no tiene privilegios sobre las tablas de `public` (42501), a diferencia de los stubs de `test:db`. El seed usa la clave secreta solo para Auth admin y Storage, y escribe `houses`/`house_photos` con la sesión del anfitrión a través de RLS (mínimo privilegio, sin migración). La app y los scripts no deben depender de privilegios de `service_role` sobre `public`.
+- 2026-12-02 — T04: seed ejecutado en producción: usuarios `anfitrion@alqueria.test` (host) e `inquilino@alqueria.test` (guest), 9 casas y 19 fotos. Observaciones no bloqueantes de Testing pendientes (ver [T04-seed](reviews/T04-seed.md)): `seed:check` no detecta casas ajenas al seed, comprobar el rol antes de actualizar un usuario existente y añadir `engines` (Node >= 22.18) en `package.json`.
 - 2026-12-02 — Para T08: traducir SQLSTATE `23P01` (solape) y `23514` (capacidad/fecha) a mensajes comprensibles.
 
 ## Bloqueos

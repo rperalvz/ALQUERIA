@@ -56,3 +56,30 @@ d) `seed:check` no puede confirmar que no sobren objetos en Storage, porque con 
 e) El README pide Node 22.18 o superior para el type stripping, pero package.json no tiene un campo `engines`. Sería útil añadir `"engines": { "node": ">=22.18" }`.
 f) docs/PROGRESS.md aparece modificado en el diff. Son las entradas de Decisiones y el estado 🔄 del Orquestador, no de Develop, así que no cuenta como cambio fuera de alcance.
 ```
+
+## Iteración 2 — PASS
+
+```
+VEREDICTO: PASS
+Tarea: T04 — Seed: casas, fotos, usuarios de prueba (iteración 2)
+Checks: lint ✔ typecheck ✔ test ✔ (91/91) build ✔ test:db ✔ (133 comprobaciones) seed:check ✔
+Reglas verificadas: H-02 ✔ D-01 ✔ D-02 ✔ D-03 ✔ D-04 ✔ D-05 ✔ D-06 n/a D-07 ✔ D-08 ✔
+
+El fallo 1 de la iteración 1 (README.md:99) está corregido. `git diff` solo muestra que se borró la línea en blanco. La tabla de variables de README.md (líneas 94–101) vuelve a ser una sola, con cabecera, separador y las cinco filas: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SECRET_KEY`, `SEED_HOST_PASSWORD` y `SEED_GUEST_PASSWORD`. No hay más cambios en el árbol.
+
+seed:check contra producción, solo lectura:
+- El host y el guest inician sesión con el rol correcto.
+- El catálogo, leído con la clave anon, tiene 9 casas y 19 fotos sin duplicados.
+- Las 19 URLs públicas devuelven 200 y `image/webp`, y pesan menos de 200 KB.
+
+No he ejecutado `npm run seed` ni ninguna escritura.
+
+He revisado también el commit de la iteración 1 (da2feea). No contiene ningún secreto: la única coincidencia del patrón es un hash `integrity` de package-lock.json. El único archivo `.env*` versionado es `.env.example`.
+
+Observaciones no bloqueantes de la iteración 1 que siguen abiertas (para PROGRESS o tareas futuras):
+a) Diferencia entre los stubs de test:db y producción en los privilegios de `service_role` sobre public. Está en supabase/tests/00_supabase_stubs.sql:52. Convendría anotar en Decisiones de PROGRESS.md que ni la app ni los scripts deben depender de esos privilegios.
+b) supabase/seed/check.mts:103: la consulta filtra por los IDs del seed. Por eso no detecta casas sobrantes en el catálogo y la rama "Casa inesperada" nunca se activa en la ejecución real.
+c) supabase/seed/seed.mts:108-114: si el email ya existe con otro rol, el seed actualiza la contraseña y los metadatos antes de comprobar ese rol.
+d) seed:check no puede confirmar que no sobren objetos en Storage, porque la clave anon no permite listarlos. Esa garantía depende de cómo está diseñado el seed.
+e) Falta `"engines": { "node": ">=22.18" }` en package.json, y el README ya lo exige.
+```
