@@ -3,6 +3,7 @@ import Link from "next/link";
 import { CancelSuccess } from "@/components/my-bookings/cancel-success";
 import { formatPrice } from "@/lib/catalog/houses";
 import { fetchOwnHouses, type OwnHouse, type OwnHousesResult } from "@/lib/houses/host-houses";
+import { housePhotosPath } from "@/lib/houses/photo-path";
 import { NEW_HOUSE_PATH, PUBLISHED_PARAM, parsePublishedParam } from "@/lib/houses/publish";
 import { createClient } from "@/lib/supabase/server";
 
@@ -50,7 +51,10 @@ export function HostHousesView({ result, publishedId }: HostHousesViewProps) {
           <Link href={`/casas/${published.id}`} className="font-medium underline">
             Ver la ficha de la casa
           </Link>
-          .
+          {" · "}
+          <Link href={housePhotosPath(published.id)} className="font-medium underline">
+            Añadir fotos
+          </Link>
         </CancelSuccess>
       )}
 
@@ -104,6 +108,12 @@ function OwnHouseItem({ house }: Readonly<{ house: OwnHouse }>) {
         <span className="font-bold">{formatPrice(house.pricePerNight)}</span>{" "}
         <span className="text-sm text-stone-600">/ noche</span>
       </p>
+      <Link
+        href={housePhotosPath(house.id)}
+        className="mt-1 self-start text-sm font-medium text-emerald-800 underline"
+      >
+        Fotos<span className="sr-only"> de {house.title}</span>
+      </Link>
     </article>
   );
 }

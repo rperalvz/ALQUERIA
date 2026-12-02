@@ -29,8 +29,8 @@ export default function NewHousePage() {
               Publicar una casa
             </h1>
             <p className="text-stone-700">
-              La casa aparecerá en el catálogo en cuanto la publiques. Las fotos se podrán añadir
-              más adelante; mientras tanto se mostrará una imagen genérica.
+              La casa aparecerá en el catálogo en cuanto la publiques. Las fotos se añaden después,
+              desde «Fotos» en «Tus casas»; mientras tanto se mostrará una imagen genérica.
             </p>
           </div>
           <PublishHouseForm />

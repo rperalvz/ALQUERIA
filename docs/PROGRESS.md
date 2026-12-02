@@ -23,26 +23,10 @@ Estados: ⏳ Pendiente · 🔄 En curso · ✅ PASS · ⛔ Bloqueada · ✂️ R
 | T11 | Publicar casa | ✅ PASS | 1 | [T11-publicar-casa](reviews/T11-publicar-casa.md) |
 | T12 | Valorar estancia | ✅ PASS | 1 | [T12-valorar-estancia](reviews/T12-valorar-estancia.md) |
 | T13 | Estadísticas | ✅ PASS | 1 | [T13-estadisticas](reviews/T13-estadisticas.md) |
-| T14 | *(Opcional)* Subida de fotos | ⏳ Pendiente | — | — |
+| T14 | *(Opcional)* Subida de fotos | 🔄 En curso | — | — |
 | T15 | *(Opcional)* Editar casa | ⏳ Pendiente | — | — |
 | T17 | *(Opcional)* Filtro de precio con rango e histograma | ⏳ Pendiente | — | — |
 | T16 | Pulido final y entrega | ⏳ Pendiente | — | — |
-
-## Modelos por tarea (consumo)
-
-Objetivo: reducir consumo y agilizar, reservando Opus para las tareas con reglas de negocio críticas (decisión del usuario, 2026-12-02).
-
-| Tareas | Develop y Testing | Cómo |
-|---|---|---|
-| T05 | Opus | Ya en marcha con Opus; no se cambia |
-| T06, T07, T11, T14, T15, T16, T17 | Sonnet | `model: sonnet` en `.claude/agents/develop.md` y `testing.md` |
-| T08, T09, T10, T12, T13 | Opus | Parámetro `model: "opus"` al lanzar cada agente (el frontmatter se queda en Sonnet) |
-
-Pasos al cerrar T05 (antes de T06):
-1. El Orquestador cambia `model: inherit` → `model: sonnet` en los dos agentes y lo commitea.
-2. El usuario hace `/clear` y abre la nueva sesión del Orquestador con Sonnet (`/model sonnet`).
-
-Las pruebas de mutación de Testing (las más caras) se reservan para tareas que crean o modifican SQL (ver `.claude/agents/testing.md`).
 
 ## Decisiones
 
@@ -102,6 +86,7 @@ Las pruebas de mutación de Testing (las más caras) se reservan para tareas que
 - 2026-12-03 — Verificado por el usuario en producción: la migración de T10 está aplicada (`private.visible_profile_names()` incluye a los inquilinos de las casas de `auth.uid()`) y `public.bookings` es de `postgres`, así que el script demo puede desactivar su trigger.
 - 2026-12-03 — T13: `/anfitrion/estadisticas` (enlace «Ver estadísticas» en `/anfitrion`). Agregación pura en `src/lib/stats/` (`months`, `allocation`, `aggregate`, `params`, `format`, `chart`) y carga en `queries.ts`. Céntimos: el tramo de noches [a, b) de una estancia de N noches y total T vale `floor(T·b/N) − floor(T·a/N)` (BigInt; la suma de los meses da exactamente T). Selector de mes con enlaces anterior/siguiente/actual y formulario GET con `<input type="month">`; `?mes=` inválido o repetido → mes actual con aviso. Gráficas en HTML/CSS (no SVG, por legibilidad en móvil) con tabla alternativa en `<details>`. `cancelled_by` nulo u otra persona → «Sin identificar». La ocupación cuenta todos los días del mes para cada casa, aunque se publicara a mitad de mes. Si la ventana de 12 meses supera las 1000 reservas (o 1000 valoraciones), la página muestra un error en lugar de datos incompletos (habría que paginar).
 - 2026-12-03 — Deuda (T16): `month-selector.tsx` usa `pattern`/`placeholder` en `<input type="month">` (no válidos según HTML, solo útiles como respaldo de texto); los recuentos del desglose de cancelación y de valoraciones no usan `formatCount`.
+- 2026-12-03 — T14 (decisión del usuario): la foto se reduce en el navegador a WebP de 1280 px como máximo y se sube directamente a Storage con la sesión del usuario (necesita JavaScript); el bucket se limita a `image/webp` de 2 MB como máximo. El anfitrión puede subir (hasta 10 fotos por casa) y borrar; la portada es la de menor `position`; no hay reordenación.
 
 ## Bloqueos
 

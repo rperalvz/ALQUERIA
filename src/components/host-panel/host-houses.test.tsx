@@ -52,6 +52,13 @@ describe("HostHousesView", () => {
     expect(second).not.toContain("Sin fotos");
   });
 
+  it("cada casa enlaza a la gestión de sus fotos", () => {
+    const html = render({ status: "ok", houses: [withoutPhotos, withPhotos] });
+    for (const id of [H1, H2]) {
+      expect(html).toMatch(new RegExp(`<a [^>]*href="/anfitrion/casas/${id}/fotos"[^>]*>Fotos`));
+    }
+  });
+
   it("siempre ofrece publicar una casa", () => {
     const link = /<a [^>]*href="\/anfitrion\/casas\/nueva"[^>]*>Publicar una casa<\/a>/;
     expect(render({ status: "ok", houses: [withPhotos] })).toMatch(link);
@@ -76,6 +83,9 @@ describe("HostHousesView", () => {
     it("sale con enlace a la ficha si el id es una casa del anfitrión", () => {
       const html = render({ status: "ok", houses: [withoutPhotos, withPhotos] }, H2);
       expect(html).toMatch(/role="status"[^>]*>Has publicado «Masía del Río»\./);
+      expect(html).toMatch(
+        new RegExp(`<a [^>]*href="/anfitrion/casas/${H2}/fotos"[^>]*>Añadir fotos</a>`),
+      );
       expect(html).toMatch(new RegExp(`<a [^>]*href="/casas/${H2}"[^>]*>Ver la ficha de la casa</a>`));
     });
 
