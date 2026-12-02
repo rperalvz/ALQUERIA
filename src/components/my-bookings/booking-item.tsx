@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { NoPhoto } from "@/components/house/no-photo";
 import {
   bookingStatusText,
   stayPhase,
@@ -58,9 +59,7 @@ export function BookingItem({
     <article className="flex flex-col gap-4 rounded-lg border border-stone-200 bg-white p-4 shadow-sm sm:flex-row">
       <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-md bg-stone-100 sm:w-40">
         {booking.mainPhotoPath === null ? (
-          <div className="flex h-full w-full items-center justify-center text-sm text-stone-500">
-            Sin foto
-          </div>
+          <NoPhoto />
         ) : (
           // Decorativa: el título de la casa va justo al lado. Las fotos ya
           // están optimizadas (webp) al subirlas.

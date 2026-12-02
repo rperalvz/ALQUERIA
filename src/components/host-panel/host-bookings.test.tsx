@@ -186,10 +186,10 @@ describe("HostBookingsView", () => {
     expect(html).not.toContain("<article");
   });
 
-  it("sin casas: estado vacío sin enlace a publicar (T11)", () => {
+  it("sin casas: estado vacío con enlace a publicar (T11)", () => {
     const html = render({ status: "no-houses" });
     expect(html).toContain("Aún no has publicado casas");
-    expect(html).not.toContain("<a");
+    expect(html).toMatch(/<a [^>]*href="\/anfitrion\/casas\/nueva"[^>]*>Publicar una casa<\/a>/);
     expect(html).not.toContain("<section");
   });
 

@@ -35,12 +35,12 @@ const review = (over: Partial<ReviewView>): ReviewView => ({
 });
 
 describe("PhotoGallery", () => {
-  it("sin fotos muestra un marcador de posición accesible", () => {
+  it("sin fotos muestra la imagen genérica, accesible", () => {
     const html = renderToStaticMarkup(
       <PhotoGallery title="Casa del Olivo" photoPaths={[]} supabaseUrl={SUPABASE} />,
     );
-    expect(html).toContain("Sin fotos");
-    expect(html).toContain("Casa del Olivo: sin fotos disponibles");
+    expect(html).toMatch(/<svg[^>]*role="img"[^>]*aria-label="Casa del Olivo: sin fotos"/);
+    expect(html).not.toContain(">Sin fotos<");
     expect(html).not.toContain("<img");
   });
 

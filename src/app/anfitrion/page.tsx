@@ -3,6 +3,7 @@ import { Suspense } from "react";
 
 import { PanelShell } from "@/components/auth/panel-shell";
 import { HostBookings } from "@/components/host-panel/host-bookings";
+import { HostHouses } from "@/components/host-panel/host-houses";
 import { HOST_HOME_PATH } from "@/lib/auth/access";
 import { buildPageTitle } from "@/lib/site";
 
@@ -17,8 +18,8 @@ type HostDashboardPageProps = Readonly<{
 
 /**
  * Panel del anfitrión (solo anfitriones, comprobado en el servidor por
- * PanelShell). Cada bloque es una `<section>` con su `<h2>`: T11 (publicar
- * casa) y T13 (estadísticas) añadirán las suyas aquí.
+ * PanelShell). Cada bloque es una `<section>` con su `<h2>`: «Tus casas»
+ * (T11) y «Reservas de tus casas» (T10); T13 (estadísticas) añadirá la suya.
  */
 export default function HostDashboardPage({ searchParams }: HostDashboardPageProps) {
   return (
@@ -31,6 +32,21 @@ export default function HostDashboardPage({ searchParams }: HostDashboardPagePro
             </h1>
             <p className="text-stone-700">Hola, {user.fullName}.</p>
           </div>
+
+          <section aria-labelledby="host-houses-title" className="flex flex-col gap-6">
+            <h2 id="host-houses-title" className="text-2xl font-semibold text-stone-900">
+              Tus casas
+            </h2>
+            <Suspense
+              fallback={
+                <p role="status" className="text-stone-500">
+                  Cargando tus casas…
+                </p>
+              }
+            >
+              <HostHouses userId={user.id} searchParams={searchParams} />
+            </Suspense>
+          </section>
 
           <section aria-labelledby="host-bookings-title" className="flex flex-col gap-6">
             <h2 id="host-bookings-title" className="text-2xl font-semibold text-stone-900">

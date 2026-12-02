@@ -1,0 +1,109 @@
+import Link from "next/link";
+
+import { CancelSuccess } from "@/components/my-bookings/cancel-success";
+import { formatPrice } from "@/lib/catalog/houses";
+import { fetchOwnHouses, type OwnHouse, type OwnHousesResult } from "@/lib/houses/host-houses";
+import { NEW_HOUSE_PATH, PUBLISHED_PARAM, parsePublishedParam } from "@/lib/houses/publish";
+import { createClient } from "@/lib/supabase/server";
+
+type SearchParams = Record<string, string | string[] | undefined>;
+
+type HostHousesProps = Readonly<{
+  userId: string;
+  searchParams: Promise<SearchParams>;
+}>;
+
+/**
+ * Casas del anfitrión, leídas en el servidor con su sesión. Lee cookies y
+ * `searchParams`: debe renderizarse dentro de un `<Suspense>` (cacheComponents).
+ */
+export async function HostHouses({ userId, searchParams }: HostHousesProps) {
+  const params = await searchParams;
+  const supabase = await createClient();
+  const result = await fetchOwnHouses(supabase, userId);
+
+  return <HostHousesView result={result} publishedId={parsePublishedParam(params[PUBLISHED_PARAM])} />;
+}
+
+type HostHousesViewProps = Readonly<{
+  result: OwnHousesResult;
+  /** Casa recién publicada (de la URL), o `null`. */
+  publishedId: string | null;
+}>;
+
+const PUBLISH_LINK_CLASS =
+  "self-start rounded-md bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800";
+
+/** Vista de «Tus casas» (sin acceso a datos, para poder testearla). */
+export function HostHousesView({ result, publishedId }: HostHousesViewProps) {
+  // Solo se avisa si el id de la URL es de verdad una casa suya.
+  const published =
+    result.status === "ok" && publishedId !== null
+      ? result.houses.find((house) => house.id === publishedId)
+      : undefined;
+
+  return (
+    <div className="flex flex-col gap-6">
+      {published === undefined ? null : (
+        <CancelSuccess key={published.id}>
+          Has publicado «{published.title}».{" "}
+          <Link href={`/casas/${published.id}`} className="font-medium underline">
+            Ver la ficha de la casa
+          </Link>
+          .
+        </CancelSuccess>
+      )}
+
+      <Link href={NEW_HOUSE_PATH} className={PUBLISH_LINK_CLASS}>
+        Publicar una casa
+      </Link>
+
+      {result.status === "error" ? (
+        <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-4 text-red-800">
+          No hemos podido cargar tus casas. Recarga la página o inténtalo de nuevo en unos minutos.
+        </p>
+      ) : result.houses.length === 0 ? (
+        <p className="rounded-md border border-stone-200 bg-white p-6 text-stone-700">
+          Aún no has publicado ninguna casa. Publica la primera para que aparezca en el catálogo y
+          reciba reservas.
+        </p>
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {result.houses.map((house) => (
+            <li key={house.id}>
+              <OwnHouseItem house={house} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function OwnHouseItem({ house }: Readonly<{ house: OwnHouse }>) {
+  return (
+    <article className="flex flex-col gap-1 rounded-lg border border-stone-200 bg-white p-4 shadow-sm">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <h3 className="text-lg font-semibold text-stone-900">
+          <Link href={`/casas/${house.id}`} className="hover:underline">
+            {house.title}
+          </Link>
+        </h3>
+        {house.hasPhotos ? null : (
+          <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-900">
+            Sin fotos
+          </span>
+        )}
+      </div>
+      <p className="text-sm text-stone-600">{house.province}</p>
+      <p className="text-sm text-stone-700">
+        Hasta {house.maxGuests} {house.maxGuests === 1 ? "persona" : "personas"} · {house.bedrooms}{" "}
+        {house.bedrooms === 1 ? "dormitorio" : "dormitorios"}
+      </p>
+      <p className="text-stone-900">
+        <span className="font-bold">{formatPrice(house.pricePerNight)}</span>{" "}
+        <span className="text-sm text-stone-600">/ noche</span>
+      </p>
+    </article>
+  );
+}

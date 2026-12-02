@@ -1,5 +1,6 @@
 import Image from "next/image";
 
+import { NoPhoto } from "@/components/house/no-photo";
 import { buildPhotoUrl } from "@/lib/catalog/houses";
 
 type PhotoGalleryProps = Readonly<{
@@ -15,17 +16,13 @@ const FOCUS_RING =
 /**
  * Galería de la ficha: tira horizontal con ajuste de desplazamiento (se maneja
  * con el dedo o el teclado) y miniaturas que son enlaces a cada foto (`#foto-n`),
- * así que funciona sin JavaScript. Sin fotos muestra un marcador de posición.
+ * así que funciona sin JavaScript. Sin fotos muestra la imagen genérica (`NoPhoto`).
  */
 export function PhotoGallery({ title, photoPaths, supabaseUrl }: PhotoGalleryProps) {
   if (photoPaths.length === 0) {
     return (
-      <div
-        role="img"
-        aria-label={`${title}: sin fotos disponibles`}
-        className="flex aspect-[16/9] w-full items-center justify-center rounded-lg bg-stone-100 text-stone-500"
-      >
-        Sin fotos
+      <div className="aspect-[16/9] w-full overflow-hidden rounded-lg bg-emerald-50">
+        <NoPhoto label={`${title}: sin fotos`} />
       </div>
     );
   }

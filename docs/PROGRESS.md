@@ -2,7 +2,7 @@
 
 Estado del desarrollo. Lo mantiene el **Orquestador**: se actualiza en el mismo commit que cierra cada tarea.
 
-**Tarea actual:** T11 — Publicar casa
+**Tarea actual:** T12 — Valorar estancia
 
 ## Tareas
 
@@ -20,7 +20,7 @@ Estados: ⏳ Pendiente · 🔄 En curso · ✅ PASS · ⛔ Bloqueada · ✂️ R
 | T08 | Reservar | ✅ PASS | 1 | [T08-reservar](reviews/T08-reservar.md) |
 | T09 | Mis reservas + cancelar (guest) | ✅ PASS | 1 | [T09-mis-reservas-cancelar](reviews/T09-mis-reservas-cancelar.md) |
 | T10 | Panel host: reservas + cancelar | ✅ PASS | 1 | [T10-panel-host](reviews/T10-panel-host.md) |
-| T11 | Publicar casa | 🔄 En curso | — | — |
+| T11 | Publicar casa | ✅ PASS | 1 | [T11-publicar-casa](reviews/T11-publicar-casa.md) |
 | T12 | Valorar estancia | ⏳ Pendiente | — | — |
 | T13 | Estadísticas | ⏳ Pendiente | — | — |
 | T14 | *(Opcional)* Subida de fotos | ⏳ Pendiente | — | — |
@@ -93,6 +93,8 @@ Las pruebas de mutación de Testing (las más caras) se reservan para tareas que
 - 2026-12-02 — T09: `/mis-reservas` agrupa las reservas en Próximas, En curso y pasadas y Canceladas. La lógica está en `src/lib/bookings/my-bookings.ts` y `cancel.ts`: comprobación previa con `canCancel` y luego `rpc("cancel_booking")`. Tras cancelar se redirige a `?cancelada=<id>` para mostrar el aviso. La tarjeta (`BookingItem`) tiene un hueco `actions` para «Valorar» en T12.
 - 2026-12-02 — Deuda (T16): el botón «Cancelar reserva» necesita JavaScript para el paso de confirmación; se podría resolver con `<details>` o `<dialog>`. El aviso `?cancelada=` sigue visible al recargar. La redirección tras cancelar como anfitrión no conserva `?casa=`.
 - 2026-12-02 — T10: el panel `/anfitrion` muestra las reservas de las casas del anfitrión con el nombre del inquilino (`src/lib/bookings/host-bookings.ts`, `host-cancel.ts`, `src/components/host-panel/`). La migración `20261202150000_host_guest_names.sql` amplía `private.visible_profile_names()` con los inquilinos de las casas de `auth.uid()`; la vista `profile_names` no cambia. Encabezados de la página: `h1` y una sección `h2` por bloque, así que T11 y T13 añaden sus `h2`.
+- 2026-12-02 — T11: se publica en `/anfitrion/casas/nueva`; «Tus casas» es una sección `h2` de `/anfitrion`. Topes de la app: título 100, descripción 2000, precio > 0 y ≤ 10 000 €/noche con 2 decimales (acepta coma), huéspedes 1–50, dormitorios 1–30. Provincias en `src/lib/houses/provinces.ts` (52): nombre oficial de uso habitual, en la lengua cooficial cuando difiere (A Coruña, Araba/Álava, Bizkaia, Gipuzkoa, Girona, Illes Balears, Lleida, Ourense) y en castellano en el resto. La imagen genérica es `src/components/house/no-photo.tsx` (SVG en línea), usada en el catálogo, la ficha y las tarjetas de reservas.
+- 2026-12-02 — Deuda (T16): renombrar `CancelSuccess` a un aviso genérico (`SuccessNotice`), ya que también lo usa la publicación de casas. «Tus casas» no tiene paginación.
 - 2026-12-02 — **Pendiente del usuario antes de subir:** aplicar `supabase/migrations/20261202150000_host_guest_names.sql` en el SQL Editor (pegar el archivo entero). Después, comprobar que (1) `pg_get_functiondef('private.visible_profile_names()'::regprocedure)` contiene `h.host_id = ( SELECT auth.uid()`; (2) sigue con SECURITY DEFINER y `search_path=""`; (3) anon puede ejecutarla pero ni anon ni authenticated tienen USAGE sobre `private`; (4) en Advisors → Security no aparecen avisos nuevos; (5) `GET /rest/v1/profile_names` como anon devuelve lo mismo que antes.
 
 ## Bloqueos

@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 
+import { NoPhoto } from "@/components/house/no-photo";
 import { buildPhotoUrl, formatPrice, type CatalogHouse } from "@/lib/catalog/houses";
 
 type HouseCardProps = Readonly<{
@@ -26,13 +27,7 @@ export function HouseCard({ house, supabaseUrl }: HouseCardProps) {
     <article className="flex w-full flex-col overflow-hidden rounded-lg border border-stone-200 bg-white shadow-sm">
       <div className="relative aspect-[4/3] w-full bg-stone-100">
         {house.mainPhotoPath === null ? (
-          <div
-            role="img"
-            aria-label={`${house.title}: sin foto disponible`}
-            className="flex h-full w-full items-center justify-center text-sm text-stone-500"
-          >
-            Sin foto
-          </div>
+          <NoPhoto label={`${house.title}: sin fotos`} />
         ) : (
           // Las fotos ya están optimizadas (webp) al subirlas: no hace falta
           // pasarlas otra vez por el optimizador de imágenes de Next.

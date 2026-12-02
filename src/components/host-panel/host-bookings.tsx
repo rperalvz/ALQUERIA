@@ -16,6 +16,7 @@ import {
 import { canCancel, groupMyBookings, stayRangeLabel } from "@/lib/bookings/my-bookings";
 import { fetchHostBookings, type HostBookingsResult } from "@/lib/bookings/queries";
 import { todayMadrid } from "@/lib/dates";
+import { NEW_HOUSE_PATH } from "@/lib/houses/publish";
 import { getSupabaseEnv } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 
@@ -85,7 +86,11 @@ export function HostBookingsView({
   if (result.status === "no-houses") {
     return (
       <p className="rounded-md border border-stone-200 bg-white p-6 text-stone-700">
-        Aún no has publicado casas. Cuando publiques una, aquí verás sus reservas.
+        Aún no has publicado casas. Cuando publiques una, aquí verás sus reservas.{" "}
+        <Link href={NEW_HOUSE_PATH} className="font-medium text-emerald-800 underline">
+          Publicar una casa
+        </Link>
+        .
       </p>
     );
   }
