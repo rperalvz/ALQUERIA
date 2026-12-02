@@ -26,6 +26,8 @@ export type PhotoDeps = Readonly<{
   supabase: SupabaseClient;
   /** Usuario de la petición (rol leído de `public.profiles`), o `null`. */
   user: PhotoUser | null;
+  /** No se pudo leer el perfil (fallo de BD): se rechaza, pero limpiando el objeto subido. */
+  profileUnavailable?: boolean;
 }>;
 
 /** Intentos al insertar la fila si otra subida ocupa la misma `position` a la vez. */
@@ -46,6 +48,27 @@ async function removeObject(supabase: SupabaseClient, path: string): Promise<boo
   } catch {
     return false;
   }
+}
+
+/**
+ * Borra el objeto subido tras un fallo, salvo que ya haya una fila de
+ * `house_photos` con esa ruta (un reenvío o un registro duplicado): borrarlo
+ * dejaría esa fila rota. Si no se puede comprobar, tampoco se borra.
+ * @returns `true` si el objeto ya no queda sin usar (borrado o en uso).
+ */
+async function discardUnusedObject(supabase: SupabaseClient, path: string): Promise<boolean> {
+  try {
+    const { data, error } = await supabase.from("house_photos").select("id").eq("path", path);
+    if (error) {
+      return false;
+    }
+    if (Array.isArray(data) && data.length > 0) {
+      return true;
+    }
+  } catch {
+    return false;
+  }
+  return removeObject(supabase, path);
 }
 
 function failure(message: string) {
@@ -76,10 +99,11 @@ async function checkOwnHouse(
  *
  * Orden: zod (ruta exacta) → sesión y rol host → la casa es del usuario →
  * límite de fotos → INSERT con la siguiente `position`. Desde que la ruta es
- * válida, cualquier fallo borra el objeto subido.
+ * válida, cualquier fallo borra el objeto subido, salvo que otra fila de
+ * `house_photos` ya lo use (nunca debe quedar una fila rota).
  */
 export async function registerPhoto(
-  { supabase, user }: PhotoDeps,
+  { supabase, user, profileUnavailable = false }: PhotoDeps,
   input: unknown,
 ): Promise<RegisterPhotoResult> {
   const parsed = registerPhotoSchema.safeParse(input);
@@ -88,12 +112,15 @@ export async function registerPhoto(
   }
   const { houseId, path } = parsed.data;
 
-  /** Falla con `message` y borra el objeto subido (avisando si no se puede). */
+  /** Falla con `message` y borra el objeto subido si nadie lo usa (avisando si no se puede). */
   const fail = async (message: string): Promise<RegisterPhotoResult> => {
-    const removed = await removeObject(supabase, path);
-    return failure(removed ? message : `${message}${PHOTO_MESSAGES.orphanLeft}`);
+    const handled = await discardUnusedObject(supabase, path);
+    return failure(handled ? message : `${message}${PHOTO_MESSAGES.orphanLeft}`);
   };
 
+  if (profileUnavailable) {
+    return fail(PHOTO_MESSAGES.profileUnavailable);
+  }
   if (user === null) {
     return fail(PHOTO_MESSAGES.signInRequired);
   }

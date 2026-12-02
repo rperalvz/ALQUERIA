@@ -277,6 +277,27 @@ select tests.throws(
 );
 select tests.throws(
   format($$insert into storage.objects (bucket_id, name) values ('house-photos', %L)$$,
+         tests.id('casaA')::text || '/00000000-0000-4000-8000-000000000008/00000000-0000-4000-8000-000000000009.webp'),
+  '42501', 'una subcarpeta con nombre de uuid dentro de la carpeta de la casa se rechaza (regex anclada)'
+);
+select tests.throws(
+  format($$insert into storage.objects (bucket_id, name) values ('house-photos', %L)$$,
+         tests.id('casaA')::text || '/ABCDEF00-0000-4000-8000-00000000000A.webp'),
+  '42501', 'un uuid de archivo en mayúsculas (con la carpeta en minúsculas) se rechaza'
+);
+select tests.throws(
+  format($$insert into storage.objects (bucket_id, name) values ('house-photos', %L)$$,
+         tests.id('casaA')::text || '/00000000-0000-4000-8000-000000000009xwebp'),
+  '42501', 'el punto de «.webp» es literal: otro carácter en su lugar se rechaza'
+);
+select tests.throws(
+  format($$insert into storage.objects (bucket_id, name) values ('house-photos', %L)$$,
+         tests.id('casaA')::text || '/../' || tests.id('casaB')::text
+           || '/00000000-0000-4000-8000-000000000009.webp'),
+  '42501', 'un recorrido de carpetas (../) hacia la casa de otro se rechaza'
+);
+select tests.throws(
+  format($$insert into storage.objects (bucket_id, name) values ('house-photos', %L)$$,
          tests.photo('nocasa', 1)),
   '42501', 'una carpeta con uuid que no es ninguna casa se rechaza'
 );
@@ -288,11 +309,6 @@ select tests.throws(
   format($$insert into storage.objects (bucket_id, name) values ('otro-bucket', %L)$$,
          tests.photo('casaA', 9)),
   '42501', 'las políticas no dan acceso a otros buckets'
-);
-select tests.ok(
-  (select count(*) from storage.objects where bucket_id = 'otro-bucket') = 0
-  and tests.count_sql($$delete from storage.objects where bucket_id = 'otro-bucket'$$) = 0,
-  'tampoco se ve ni se borra nada de otros buckets'
 );
 select tests.logout();
 
@@ -334,6 +350,47 @@ select tests.ok(
   'el host no puede renombrar ni sobrescribir (no hay política de UPDATE)'
 );
 select tests.logout();
+
+-- -----------------------------------------------------------------------------
+-- 6b. Otros buckets y DELETE sin referencias a columnas
+-- -----------------------------------------------------------------------------
+-- Un DELETE con WHERE sobre columnas también exige la política SELECT, que
+-- enmascara fallos de la de DELETE. Con `where true` solo actúa la de DELETE.
+insert into storage.objects (bucket_id, name) values
+  ('otro-bucket', tests.photo('casaA', 7)),
+  ('house-photos', tests.id('casaB')::text || '/0.webp'),
+  ('house-photos', tests.id('casaB')::text || '/sub/x.webp');
+
+select tests.login('host1');
+select tests.ok(
+  (select count(*) from storage.objects where bucket_id = 'otro-bucket') = 0,
+  'el host no ve un objeto de otro bucket aunque se llame <su casa>/<uuid>.webp'
+);
+select tests.ok(
+  tests.count_sql($$delete from storage.objects where bucket_id = 'otro-bucket'$$) = 0,
+  'el host no borra un objeto de otro bucket aunque se llame <su casa>/<uuid>.webp'
+);
+select tests.logout();
+
+select tests.login('host2');
+select tests.ok(
+  tests.count_sql($$delete from storage.objects where true$$) = 2,
+  'DELETE sin condiciones como host2: solo sus dos .webp directos (ni los de otra casa, ni subcarpetas, ni otros buckets)'
+);
+select tests.logout();
+
+select tests.login('host1');
+select tests.ok(
+  tests.count_sql($$delete from storage.objects where true$$) = 1,
+  'DELETE sin condiciones como host1: solo su .webp directo (ni subcarpetas, ni otros buckets)'
+);
+select tests.logout();
+
+select tests.ok(
+  (select count(*) from storage.objects) = 3
+  and (select count(*) from storage.objects where bucket_id = 'otro-bucket') = 1,
+  'quedan solo las dos subcarpetas y el objeto del otro bucket'
+);
 
 -- -----------------------------------------------------------------------------
 -- 7. Filas de house_photos (H-01) con el flujo de la app

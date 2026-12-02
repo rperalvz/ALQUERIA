@@ -35,12 +35,13 @@ async function currentUserOrNull(): Promise<CurrentUser | null | "unavailable"> 
  */
 export async function registerPhotoAction(input: unknown): Promise<RegisterPhotoResult> {
   const user = await currentUserOrNull();
-  if (user === "unavailable") {
-    return { status: "error", message: PHOTO_MESSAGES.profileUnavailable };
-  }
 
   const supabase = await createClient();
-  const result = await registerPhoto({ supabase, user }, input);
+  // Si no se puede leer el perfil, registerPhoto rechaza pero borra el objeto ya subido.
+  const result =
+    user === "unavailable"
+      ? await registerPhoto({ supabase, user: null, profileUnavailable: true }, input)
+      : await registerPhoto({ supabase, user }, input);
   if (result.status === "ok") {
     revalidateHousePhotos(result.houseId);
   }

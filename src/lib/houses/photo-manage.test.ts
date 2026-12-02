@@ -27,6 +27,8 @@ export type FakeOptions = Readonly<{
   /** Error al leer la casa, las fotos o al borrar la fila. */
   houseError?: DbError;
   photosReadError?: DbError;
+  /** Error al comprobar si una ruta ya está registrada. */
+  pathCheckError?: DbError;
   photoDeleteError?: DbError;
   /** El borrado del objeto falla (error) o no borra nada (RLS / no existe). */
   removeError?: DbError;
@@ -146,8 +148,11 @@ export function fakePhotoClient(options: FakeOptions = {}): FakeClient {
       return { data: removed.map((row) => ({ id: row.id })), error: null };
     }
     calls.push(["select", query.where]);
-    if (options.photosReadError) {
+    if (options.photosReadError && filter("path") === undefined) {
       return { data: null, error: options.photosReadError };
+    }
+    if (options.pathCheckError && filter("path") !== undefined) {
+      return { data: null, error: options.pathCheckError };
     }
     return { data: photos.filter((row) => matches(row, query.where)), error: null };
   };
@@ -287,6 +292,56 @@ describe("registerPhoto", () => {
     const result = await registerPhoto({ supabase: fake.client, user: HOST }, { houseId: HOUSE, path: PATH });
     expect(result.status).toBe("error");
     expect(result.status === "error" && result.message).toContain(PHOTO_MESSAGES.orphanLeft);
+  });
+
+  it("una ruta ya registrada nunca pierde su objeto: con la casa llena o con un INSERT fallido", async () => {
+    const registered = [...photoRows(9), { id: "dup", house_id: HOUSE, path: PATH, position: 9 }];
+    const full = fakePhotoClient({ houses: ownHouses, photos: registered, objects: [PATH] });
+    expect(await registerPhoto({ supabase: full.client, user: HOST }, { houseId: HOUSE, path: PATH })).toEqual({
+      status: "error",
+      message: PHOTO_MESSAGES.limitReached,
+    });
+    expect(full.objects.has(PATH)).toBe(true);
+    expect(full.calls.some(([name]) => name === "remove")).toBe(false);
+
+    const rls = fakePhotoClient({
+      houses: ownHouses,
+      photos: [{ id: "dup", house_id: HOUSE, path: PATH, position: 0 }],
+      objects: [PATH],
+      insertErrors: [{ code: "42501", message: "rls" }],
+    });
+    expect(await registerPhoto({ supabase: rls.client, user: HOST }, { houseId: HOUSE, path: PATH })).toEqual({
+      status: "error",
+      message: PHOTO_MESSAGES.forbidden,
+    });
+    expect(rls.objects.has(PATH)).toBe(true);
+  });
+
+  it("si no se puede comprobar si la ruta está en uso, no borra el objeto y lo avisa", async () => {
+    const fake = fakePhotoClient({
+      houses: ownHouses,
+      photos: photoRows(10),
+      objects: [PATH],
+      pathCheckError: { message: "x" },
+    });
+    const result = await registerPhoto({ supabase: fake.client, user: HOST }, { houseId: HOUSE, path: PATH });
+
+    expect(result).toEqual({
+      status: "error",
+      message: `${PHOTO_MESSAGES.limitReached}${PHOTO_MESSAGES.orphanLeft}`,
+    });
+    expect(fake.objects.has(PATH)).toBe(true);
+  });
+
+  it("con el perfil ilegible rechaza pero borra el objeto subido", async () => {
+    const fake = fakePhotoClient({ houses: ownHouses, objects: [PATH] });
+    const result = await registerPhoto(
+      { supabase: fake.client, user: null, profileUnavailable: true },
+      { houseId: HOUSE, path: PATH },
+    );
+
+    expect(result).toEqual({ status: "error", message: PHOTO_MESSAGES.profileUnavailable });
+    expect(fake.objects.has(PATH)).toBe(false);
   });
 
   it("H-01: una casa ajena se rechaza y no se registra nada", async () => {

@@ -54,3 +54,31 @@ OBSERVACIONES
 - (b) Fidelidad del stub: no dispongo de las herramientas `mcp__supabase__*` en esta sesión, así que no he podido comparar con producción ni contrastar con la documentación. `storage.foldername` coincide con la definición que conozco de Supabase. Las columnas del stub (`id`, `bucket_id`, `name`, `owner_id`, `created_at`, `file_size_limit`, `allowed_mime_types`) son un subconjunto válido de las reales. Que `storage-api` haga INSERT ... RETURNING y DELETE con WHERE (por eso la política SELECT) y no use UPDATE sin `upsert` no se puede verificar aquí. Antes de dar la tarea por cerrada en producción, haga la prueba funcional que describe la cabecera de la migración, con las comprobaciones `select` posteriores.
 - Mutación de la regex de DELETE: eliminar la regex o ensanchar su profundidad no rompe ningún test porque la política SELECT la duplica. No es un fallo, es defensa en profundidad.
 - Si se reenvía el registro tras un `catch` por red, el cliente no limpia el objeto. Es una decisión documentada y consciente, y la acepto.
+
+## Iteración 2 — PASS
+
+VEREDICTO: PASS
+Tarea: T14 — (Opcional) Subida de fotos por el anfitrión (iteración 2)
+Checks: lint ✔ typecheck ✔ test ✔ (68 archivos, 931 tests) build ✔ test:db ✔ (384 comprobaciones)
+Reglas verificadas: H-01 ✔ (políticas de `storage.objects` y filas de `house_photos`, solo el anfitrión propietario) · criterios de T14 1–7 ✔
+
+Verificación de los 3 fallos de la iteración 1
+1. Cobertura de las políticas de Storage ✔. Repetí las 24 mutaciones de la migración sobre copias del scratchpad. Ahora cae todo lo que sobrevivía antes:
+   - INSERT sin ancla `^` cae en «subcarpeta con nombre de uuid».
+   - INSERT con `~*` cae en «uuid de archivo en mayúsculas con la carpeta en minúsculas».
+   - INSERT con el punto sin escapar cae en «el punto de .webp es literal».
+   - SELECT sin `bucket_id` cae en «no ve un objeto de otro bucket aunque se llame <su casa>/<uuid>.webp».
+   - DELETE sin `bucket_id`, sin `host_id` y sin la comprobación de carpeta cae en los `delete ... where true` de host1 y host2.
+   - Las demás (variantes `to public`, UPDATE añadido, límites del bucket y `UPDATE storage.buckets` neutralizado) siguen cayendo.
+   - Se añadieron los casos de traversal y de nombre en mayúsculas, y se eliminó el test vacuo de otros buckets.
+2. `registerPhotoAction` con perfil ilegible ✔. Llama a `registerPhoto({ user: null, profileUnavailable: true })`, que limpia el objeto y avisa con `orphanLeft` si no puede. Dos mutaciones lo confirman: ponerlo a `false` rompe el test de `photo-actions`, y quitar la rama `profileUnavailable` de `registerPhoto` rompe «con el perfil ilegible rechaza pero borra el objeto subido».
+3. Fila rota por ruta ya registrada ✔. `discardUnusedObject` consulta `house_photos` por `path` antes de borrar. Si ya hay fila o no puede comprobarlo, no borra, y en el segundo caso avisa. Eliminar la comprobación de fila existente rompe «una ruta ya registrada nunca pierde su objeto».
+
+Regresiones
+- En el flujo normal no quedan huérfanos. Los tests de la iteración 1 siguen verdes: undécima foto, UNIQUE agotado, INSERT con RLS, casa ajena, sin sesión y fallo al leer casa o fotos borran el objeto (`objects.has(PATH)` es false), y la ruta nueva no tiene fila.
+- La consulta por `path` funciona para cualquier rol porque la lectura de `house_photos` es pública.
+- Sin cambios en la migración; mismas directrices D-01..D-08 que en la iteración 1, sin `any` ni `console.*`.
+
+Observaciones, no bloquean
+- Mutación superviviente: el DELETE con la regex sin la extensión (`^[^/]+/[^/]+$`) no rompe ningún test. La política SELECT sigue exigiendo `.webp` para borrar con WHERE, y el bucket solo admite `.webp`. Solo afectaría a un objeto no-`.webp` en la carpeta de una casa propia y no abre acceso a carpetas ajenas, así que no incumple «solo carpetas de sus casas».
+- Sigue sin poder contrastarse el stub de `storage` con producción (sin herramientas `mcp__supabase__*` en la sesión de Testing). Haga la prueba funcional de la cabecera de la migración con las comprobaciones `select` posteriores.

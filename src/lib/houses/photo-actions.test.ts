@@ -71,11 +71,20 @@ describe("registerPhotoAction", () => {
     expect(registerPhoto).toHaveBeenCalledWith({ supabase: { fake: "client" }, user: null }, {});
   });
 
-  it("si no se puede leer el perfil, es un error controlado sin llamar a registerPhoto", async () => {
+  it("si no se puede leer el perfil, registerPhoto rechaza limpiando el objeto subido", async () => {
     getCurrentUser.mockRejectedValue(new Error("db"));
+    registerPhoto.mockResolvedValue({ status: "error", message: PHOTO_MESSAGES.profileUnavailable });
+    const input = { houseId: HOUSE, path: `${HOUSE}/x.webp` };
 
-    expect(await registerPhotoAction({})).toEqual({ status: "error", message: PHOTO_MESSAGES.profileUnavailable });
-    expect(registerPhoto).not.toHaveBeenCalled();
+    expect(await registerPhotoAction(input)).toEqual({
+      status: "error",
+      message: PHOTO_MESSAGES.profileUnavailable,
+    });
+    expect(registerPhoto).toHaveBeenCalledWith(
+      { supabase: { fake: "client" }, user: null, profileUnavailable: true },
+      input,
+    );
+    expect(revalidatePath).not.toHaveBeenCalled();
   });
 });
 
