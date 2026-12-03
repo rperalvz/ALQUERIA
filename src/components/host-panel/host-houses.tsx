@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { CancelSuccess } from "@/components/my-bookings/cancel-success";
 import { formatPrice } from "@/lib/catalog/houses";
+import { EDITED_PARAM, editHousePath, parseEditedParam } from "@/lib/houses/edit";
 import { fetchOwnHouses, type OwnHouse, type OwnHousesResult } from "@/lib/houses/host-houses";
 import { housePhotosPath } from "@/lib/houses/photo-path";
 import { NEW_HOUSE_PATH, PUBLISHED_PARAM, parsePublishedParam } from "@/lib/houses/publish";
@@ -23,25 +24,33 @@ export async function HostHouses({ userId, searchParams }: HostHousesProps) {
   const supabase = await createClient();
   const result = await fetchOwnHouses(supabase, userId);
 
-  return <HostHousesView result={result} publishedId={parsePublishedParam(params[PUBLISHED_PARAM])} />;
+  return (
+    <HostHousesView
+      result={result}
+      publishedId={parsePublishedParam(params[PUBLISHED_PARAM])}
+      editedId={parseEditedParam(params[EDITED_PARAM])}
+    />
+  );
 }
 
 type HostHousesViewProps = Readonly<{
   result: OwnHousesResult;
   /** Casa recién publicada (de la URL), o `null`. */
   publishedId: string | null;
+  /** Casa recién editada (de la URL), o `null`. */
+  editedId: string | null;
 }>;
 
 const PUBLISH_LINK_CLASS =
   "self-start rounded-md bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800";
 
 /** Vista de «Tus casas» (sin acceso a datos, para poder testearla). */
-export function HostHousesView({ result, publishedId }: HostHousesViewProps) {
+export function HostHousesView({ result, publishedId, editedId }: HostHousesViewProps) {
   // Solo se avisa si el id de la URL es de verdad una casa suya.
-  const published =
-    result.status === "ok" && publishedId !== null
-      ? result.houses.find((house) => house.id === publishedId)
-      : undefined;
+  const findOwn = (id: string | null) =>
+    result.status === "ok" && id !== null ? result.houses.find((house) => house.id === id) : undefined;
+  const published = findOwn(publishedId);
+  const edited = findOwn(editedId);
 
   return (
     <div className="flex flex-col gap-6">
@@ -54,6 +63,15 @@ export function HostHousesView({ result, publishedId }: HostHousesViewProps) {
           {" · "}
           <Link href={housePhotosPath(published.id)} className="font-medium underline">
             Añadir fotos
+          </Link>
+        </CancelSuccess>
+      )}
+
+      {edited === undefined ? null : (
+        <CancelSuccess key={`edited-${edited.id}`}>
+          Has guardado los cambios de «{edited.title}».{" "}
+          <Link href={`/casas/${edited.id}`} className="font-medium underline">
+            Ver la ficha de la casa
           </Link>
         </CancelSuccess>
       )}
@@ -108,12 +126,14 @@ function OwnHouseItem({ house }: Readonly<{ house: OwnHouse }>) {
         <span className="font-bold">{formatPrice(house.pricePerNight)}</span>{" "}
         <span className="text-sm text-stone-600">/ noche</span>
       </p>
-      <Link
-        href={housePhotosPath(house.id)}
-        className="mt-1 self-start text-sm font-medium text-emerald-800 underline"
-      >
-        Fotos<span className="sr-only"> de {house.title}</span>
-      </Link>
+      <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm font-medium">
+        <Link href={editHousePath(house.id)} className="text-emerald-800 underline">
+          Editar<span className="sr-only"> {house.title}</span>
+        </Link>
+        <Link href={housePhotosPath(house.id)} className="text-emerald-800 underline">
+          Fotos<span className="sr-only"> de {house.title}</span>
+        </Link>
+      </div>
     </article>
   );
 }

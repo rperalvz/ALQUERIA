@@ -27,8 +27,14 @@ const withPhotos: OwnHouse = {
   hasPhotos: true,
 };
 
-function render(result: OwnHousesResult, publishedId: string | null = null) {
-  return renderToStaticMarkup(<HostHousesView result={result} publishedId={publishedId} />);
+function render(
+  result: OwnHousesResult,
+  publishedId: string | null = null,
+  editedId: string | null = null,
+) {
+  return renderToStaticMarkup(
+    <HostHousesView result={result} publishedId={publishedId} editedId={editedId} />,
+  );
 }
 
 describe("HostHousesView", () => {
@@ -57,6 +63,21 @@ describe("HostHousesView", () => {
     for (const id of [H1, H2]) {
       expect(html).toMatch(new RegExp(`<a [^>]*href="/anfitrion/casas/${id}/fotos"[^>]*>Fotos`));
     }
+  });
+
+  it("cada casa enlaza a su edición, con el título para lectores de pantalla", () => {
+    const html = render({ status: "ok", houses: [withoutPhotos, withPhotos] });
+    for (const [id, title] of [
+      [H1, "Casa del Olivo"],
+      [H2, "Masía del Río"],
+    ] as const) {
+      expect(html).toMatch(
+        new RegExp(
+          `<a [^>]*href="/anfitrion/casas/${id}/editar"[^>]*>Editar<span class="sr-only"> ${title}</span></a>`,
+        ),
+      );
+    }
+    expect(html.match(/\/editar"/g)).toHaveLength(2);
   });
 
   it("siempre ofrece publicar una casa", () => {
@@ -93,6 +114,23 @@ describe("HostHousesView", () => {
       expect(render({ status: "ok", houses: [withoutPhotos] }, OTHER)).not.toContain('role="status"');
       expect(render({ status: "ok", houses: [withoutPhotos] }, null)).not.toContain('role="status"');
       expect(render({ status: "error" }, H1)).not.toContain('role="status"');
+    });
+  });
+
+  describe("aviso de casa editada", () => {
+    const ok: OwnHousesResult = { status: "ok", houses: [withoutPhotos, withPhotos] };
+
+    it("sale con enlace a la ficha si el id es una casa del anfitrión", () => {
+      const html = render(ok, null, H1);
+      expect(html).toMatch(/role="status"[^>]*>Has guardado los cambios de «Casa del Olivo»\./);
+      expect(html).toMatch(new RegExp(`<a [^>]*href="/casas/${H1}"[^>]*>Ver la ficha de la casa</a>`));
+      expect(html).not.toContain("Has publicado");
+    });
+
+    it("no sale si el id no es de una casa suya, falta o la carga falló", () => {
+      expect(render(ok, null, OTHER)).not.toContain('role="status"');
+      expect(render(ok, null, null)).not.toContain('role="status"');
+      expect(render({ status: "error" }, null, H1)).not.toContain('role="status"');
     });
   });
 });

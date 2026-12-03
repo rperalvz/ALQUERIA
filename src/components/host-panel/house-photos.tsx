@@ -8,6 +8,7 @@ import { CancelSuccess } from "@/components/my-bookings/cancel-success";
 import { HOST_HOME_PATH } from "@/lib/auth/access";
 import { buildPhotoUrl } from "@/lib/catalog/houses";
 import { getSupabaseEnv } from "@/lib/env";
+import { editHousePath } from "@/lib/houses/edit";
 import { MAX_PHOTOS_PER_HOUSE } from "@/lib/houses/photo-limits";
 import {
   PHOTO_DELETED_PARAM,
@@ -91,6 +92,10 @@ export function HousePhotosView({ result, supabaseUrl, deletedNotice }: HousePho
         La primera es la portada que se ve en el catálogo.{" "}
         <Link href={`/casas/${house.id}`} className="font-medium text-emerald-800 underline">
           Ver la ficha de la casa
+        </Link>
+        {" · "}
+        <Link href={editHousePath(house.id)} className="font-medium text-emerald-800 underline">
+          Editar los datos de la casa
         </Link>
         .
       </p>

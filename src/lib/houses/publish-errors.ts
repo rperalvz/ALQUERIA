@@ -6,7 +6,7 @@ import type { PublishField } from "@/lib/houses/publish-schema";
  * (D-07). Los SQLSTATE los lanzan las restricciones y la política RLS de
  * `public.houses` (supabase/migrations/):
  *
- *   42501 → política RLS de INSERT (H-01): solo un host y a su nombre.
+ *   42501 → política RLS de INSERT/UPDATE (H-01): solo un host y a su nombre.
  *   23514 → CHECK de H-02 (`houses_price_per_night_positive`,
  *           `houses_max_guests_min_1`, `houses_bedrooms_min_1`) o de título y
  *           provincia no vacíos.
@@ -30,6 +30,22 @@ export const PUBLISH_MESSAGES = {
     "Tu casa se ha publicado, pero no hemos podido abrir su ficha. Búscala en «Tus casas» del panel.",
 } as const;
 
+/**
+ * Mensajes propios de editar una casa (T15). Los de campos concretos (precio,
+ * huéspedes…) son los de `PUBLISH_MESSAGES`: las restricciones son las mismas.
+ */
+export const EDIT_MESSAGES = {
+  forbidden: "No tienes permiso para editar esta casa: solo puede hacerlo su anfitrión.",
+  sessionExpired: "Tu sesión ha caducado. Vuelve a iniciar sesión para guardar los cambios.",
+  generic: "No se pudieron guardar los cambios. Inténtalo de nuevo en unos minutos.",
+  signInRequired: "Inicia sesión con una cuenta de anfitrión para editar una casa.",
+  onlyHosts: "Solo los anfitriones pueden editar sus casas. Entra con una cuenta de anfitrión.",
+  houseNotFound: "No hemos encontrado esa casa entre las tuyas. Elige la casa desde «Tus casas».",
+  profileUnavailable: "No se pudo comprobar tu sesión. Recarga la página e inténtalo de nuevo.",
+  loadFailed:
+    "No hemos podido cargar la casa. Recarga la página o inténtalo de nuevo en unos minutos.",
+} as const;
+
 /** Mensaje para el usuario y, si se puede atribuir, el campo afectado. */
 export type PublishErrorResult = Readonly<{
   message: string;
@@ -44,13 +60,19 @@ const CHECK_FIELDS: ReadonlyArray<Readonly<{ constraint: string; field: PublishF
   { constraint: "houses_province_not_blank", field: "province", message: PUBLISH_MESSAGES.provinceInvalid },
 ];
 
-/** Traduce el error de la base de datos al insertar una casa. */
-export function publishErrorMessage(error: DbErrorLike): PublishErrorResult {
+type OperationMessages = Readonly<{ forbidden: string; sessionExpired: string; generic: string }>;
+
+/**
+ * Traduce el error de la base de datos de un INSERT o UPDATE de `houses`. Las
+ * restricciones (CHECK, numeric) son las mismas al publicar y al editar; solo
+ * cambian los mensajes de permiso, sesión y genérico.
+ */
+function translateHouseError(error: DbErrorLike, messages: OperationMessages): PublishErrorResult {
   const message = (error.message ?? "").toLowerCase();
 
   switch (error.code) {
     case "42501":
-      return { message: PUBLISH_MESSAGES.forbidden };
+      return { message: messages.forbidden };
     case "23514": {
       const check = CHECK_FIELDS.find(({ constraint }) => message.includes(constraint));
       return check === undefined
@@ -62,8 +84,18 @@ export function publishErrorMessage(error: DbErrorLike): PublishErrorResult {
     // PostgREST: JWT caducado o no válido.
     case "PGRST301":
     case "PGRST303":
-      return { message: PUBLISH_MESSAGES.sessionExpired };
+      return { message: messages.sessionExpired };
     default:
-      return { message: PUBLISH_MESSAGES.generic };
+      return { message: messages.generic };
   }
+}
+
+/** Traduce el error de la base de datos al insertar una casa. */
+export function publishErrorMessage(error: DbErrorLike): PublishErrorResult {
+  return translateHouseError(error, PUBLISH_MESSAGES);
+}
+
+/** Traduce el error de la base de datos al actualizar una casa (T15). */
+export function editErrorMessage(error: DbErrorLike): PublishErrorResult {
+  return translateHouseError(error, EDIT_MESSAGES);
 }

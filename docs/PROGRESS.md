@@ -2,7 +2,7 @@
 
 Estado del desarrollo. Lo mantiene el **Orquestador**: se actualiza en el mismo commit que cierra cada tarea.
 
-**Tarea actual:** T15 — *(Opcional)* Editar casa
+**Tarea actual:** T17 — *(Opcional)* Filtro de precio con rango e histograma
 
 ## Tareas
 
@@ -24,7 +24,7 @@ Estados: ⏳ Pendiente · 🔄 En curso · ✅ PASS · ⛔ Bloqueada · ✂️ R
 | T12 | Valorar estancia | ✅ PASS | 1 | [T12-valorar-estancia](reviews/T12-valorar-estancia.md) |
 | T13 | Estadísticas | ✅ PASS | 1 | [T13-estadisticas](reviews/T13-estadisticas.md) |
 | T14 | *(Opcional)* Subida de fotos | ✅ PASS | 2 | [T14-subida-fotos](reviews/T14-subida-fotos.md) |
-| T15 | *(Opcional)* Editar casa | ⏳ Pendiente | — | — |
+| T15 | *(Opcional)* Editar casa | ✅ PASS | 1 | [T15-editar-casa](reviews/T15-editar-casa.md) |
 | T17 | *(Opcional)* Filtro de precio con rango e histograma | ⏳ Pendiente | — | — |
 | T16 | Pulido final y entrega | ⏳ Pendiente | — | — |
 
@@ -89,6 +89,8 @@ Estados: ⏳ Pendiente · 🔄 En curso · ✅ PASS · ⛔ Bloqueada · ✂️ R
 - 2026-12-03 — T14 (decisión del usuario): la foto se reduce en el navegador a WebP de 1280 px como máximo y se sube directamente a Storage con la sesión del usuario (necesita JavaScript); el bucket se limita a `image/webp` de 2 MB como máximo. El anfitrión puede subir (hasta 10 fotos por casa) y borrar; la portada es la de menor `position`; no hay reordenación.
 - 2026-12-03 — T14: fotos en `/anfitrion/casas/[id]/fotos` (enlace «Fotos» en cada casa de «Tus casas» y en el aviso de publicar). Migración `20261203100000_storage_photo_policies.sql`: bucket `house-photos` a `image/webp` y 2 MB; políticas de `storage.objects` para `authenticated`: INSERT solo en `<uuid-casa propia>/<uuid>.webp` (minúsculas, sin subcarpetas), SELECT y DELETE solo sobre `.webp` directos en la carpeta de una casa propia (SELECT lo exige Postgres para DELETE con WHERE; las fotos siguen sirviéndose por URL pública); sin UPDATE. Las fotos nuevas se llaman `<house_id>/<uuid>.webp`; las del seed conservan `<n>.webp` (la SPEC dice `<n>.webp`). Flujo: el navegador reduce a WebP (≤ 1280 px, calidad 0,8 y baja hasta 0,4 si pasa de 2 MB) y sube; una Server Action registra la fila con `position` = mayor + 1 (reintenta ante 23505); si el registro falla, borra el objeto (salvo que ya haya una fila con esa ruta); si no se puede borrar, avisa. Borrar: fila primero, objeto después (`?borrada=huerfana` si el objeto no se puede borrar). El límite de 10 fotos está solo en la app (cliente y action), no en BD. Si la action no responde (red), el cliente no borra el objeto y pide recargar.
 - 2026-12-03 — Verificado por el usuario en producción: la migración de T14 (`20261203100000_storage_photo_policies.sql`) está aplicada con sus comprobaciones y la subida y el borrado de fotos funcionan con la app desplegada. No queda nada pendiente del usuario.
+- 2026-12-03 — T15 (decisiones del usuario): las reservas existentes no cambian al editar la casa (`total_price` se calcula al reservar, R-04; R-03 solo al crear); el formulario avisa de que cambiar el precio o la capacidad solo afecta a las reservas nuevas. Sin edición ni reordenación de fotos (sigue en T14) y sin borrar casas.
+- 2026-12-03 — T15 (decisiones del Orquestador): editar en `/anfitrion/casas/[id]/editar` (enlace «Editar» en «Tus casas» y «Editar los datos de la casa» en la página de fotos). Id inválido, casa ajena o inexistente dan el mismo aviso «no encontrada», sin revelar casas de otros. Sin migración: H-01 lo garantiza la RLS de UPDATE existente (el `with check (host_id = auth.uid())` impide el traspaso), probado en `supabase/tests/95_edit_house.sql` (otro host, guest y anon no editan; ni el dueño cambia `host_id`; CHECK de H-02; R-03/R-04). El UPDATE usa una lista cerrada de 9 columnas (nunca `id`, `host_id` ni `created_at`) y pide `select("id")`: 0 filas = casa ajena o inexistente. Tras guardar: `revalidatePath` de `/casas/<id>`, `/` y `/anfitrion` y redirect a `/anfitrion?editada=<id>`, con el aviso genérico (`CancelSuccess`) solo si el id es una casa del propio host. Campos del formulario compartidos con publicar (`house-form-fields.tsx`); errores traducidos con `editErrorMessage`.
 
 ## Bloqueos
 

@@ -26,6 +26,12 @@ function render(result: HousePhotosResult, deletedNotice: "ok" | "huerfana" | nu
 }
 
 describe("HousePhotosView", () => {
+  it("enlaza a la edición de la casa", () => {
+    expect(render({ status: "ok", house: house(1) })).toMatch(
+      new RegExp(`<a [^>]*href="/anfitrion/casas/${HOUSE}/editar"[^>]*>Editar los datos de la casa</a>`),
+    );
+  });
+
   it("lista las fotos en orden con la portada marcada solo en la primera", () => {
     const html = render({ status: "ok", house: house(3) });
 
