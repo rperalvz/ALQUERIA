@@ -95,6 +95,18 @@ describe("thumbValueText", () => {
     expect(norm(thumbValueText("min", 40, 40, 200))).toBe("Sin mínimo (40 €)");
     expect(norm(thumbValueText("max", 200, 40, 200))).toBe("Sin máximo (200 €)");
   });
+
+  it("si el campo está fuera de la escala, dice el valor del campo y no el acotado", () => {
+    // Mínimo de la URL (500) por encima de la escala (40–200): el tirador queda en 200.
+    expect(norm(thumbValueText("min", 200, 40, 200, 500))).toBe("500 €");
+    // Máximo de la URL (10) por debajo de la escala: el tirador queda en 40.
+    expect(norm(thumbValueText("max", 40, 40, 200, 10))).toBe("10 €");
+  });
+
+  it("si el campo está dentro de la escala o vacío, no cambia nada", () => {
+    expect(norm(thumbValueText("min", 60, 40, 200, 60))).toBe("60 €");
+    expect(norm(thumbValueText("max", 200, 40, 200, null))).toBe("Sin máximo (200 €)");
+  });
 });
 
 describe("percentOfScale", () => {

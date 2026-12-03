@@ -48,7 +48,7 @@ export function MonthSelector({ month, currentMonth }: MonthSelectorProps) {
       <form method="get" action={HOST_STATS_PATH} className="flex flex-wrap items-end gap-2">
         <div className="flex flex-col gap-1">
           <label htmlFor="stats-month" className="text-sm font-medium text-stone-800">
-            Mes
+            Mes (AAAA-MM)
           </label>
           <input
             id="stats-month"
@@ -57,8 +57,6 @@ export function MonthSelector({ month, currentMonth }: MonthSelectorProps) {
             defaultValue={month}
             min={`${MIN_STATS_YEAR}-01`}
             max={`${MAX_STATS_YEAR}-12`}
-            pattern="[0-9]{4}-[0-9]{2}"
-            placeholder="AAAA-MM"
             className="rounded-md border border-stone-300 bg-white px-3 py-2 text-stone-900"
           />
         </div>

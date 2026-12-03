@@ -22,6 +22,8 @@ type CancelBookingFormProps = Readonly<
         audience: "host";
         /** Nombre del inquilino (o «Inquilino»), para la pregunta y los nombres accesibles. */
         guestName: string;
+        /** Casa por la que está filtrado el panel (`?casa=`), para conservarla al volver. */
+        houseFilter?: string;
       }
   )
 >;
@@ -78,6 +80,9 @@ export function CancelBookingForm(props: CancelBookingFormProps) {
           className="flex flex-col gap-3 rounded-md border border-amber-200 bg-amber-50 p-3"
         >
           <input type="hidden" name="bookingId" value={bookingId} />
+          {props.audience === "host" && props.houseFilter ? (
+            <input type="hidden" name="houseFilter" value={props.houseFilter} />
+          ) : null}
           <p
             id={questionId}
             ref={questionRef}

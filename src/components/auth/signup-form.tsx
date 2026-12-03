@@ -17,13 +17,19 @@ const ROLE_DESCRIPTIONS = {
   guest: "Busco, reservo y valoro casas.",
 } as const;
 
-export function SignUpForm() {
+type SignUpFormProps = Readonly<{
+  /** Ruta interna (ya validada) a la que volver tras registrarse; "" si no hay. */
+  next: string;
+}>;
+
+export function SignUpForm({ next }: SignUpFormProps) {
   const [state, formAction, pending] = useActionState(signUp, INITIAL_SIGN_UP_STATE);
   const roleError = state.fieldErrors.role;
 
   return (
     <form action={formAction} noValidate className="flex flex-col gap-4">
       <FormMessage message={state.message} />
+      <input type="hidden" name="next" value={next} />
       <FormField
         id="fullName"
         name="fullName"

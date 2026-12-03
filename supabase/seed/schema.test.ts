@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { SEED_HOUSES, SEED_USERS } from "./data.mts";
 import {
   SeedError,
+  findExistingRoleConflict,
   optimizedPhotoName,
   parseCheckEnv,
   parseSeedEnv,
@@ -227,5 +228,25 @@ describe("rutas y filas", () => {
     ["../baztan-0.jpg", null],
   ])("optimizedPhotoName(%s) = %s", (input, expected) => {
     expect(optimizedPhotoName(input)).toBe(expected);
+  });
+});
+
+describe("findExistingRoleConflict", () => {
+  const host = SEED_USERS[0];
+
+  it("permite reutilizar un usuario con el mismo rol", () => {
+    expect(findExistingRoleConflict({ role: host.role }, host)).toBeNull();
+  });
+
+  it("rechaza un usuario con otro rol, sin modificar nada", () => {
+    const otherRole = host.role === "host" ? "guest" : "host";
+    expect(findExistingRoleConflict({ role: otherRole }, host)).toContain(
+      `ya existe con rol "${otherRole}"`,
+    );
+  });
+
+  it("rechaza un usuario sin rol en sus metadatos", () => {
+    expect(findExistingRoleConflict({}, host)).toContain("rol desconocido");
+    expect(findExistingRoleConflict(undefined, host)).toContain("rol desconocido");
   });
 });

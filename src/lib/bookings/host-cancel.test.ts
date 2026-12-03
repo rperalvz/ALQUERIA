@@ -194,4 +194,20 @@ describe("hostCancelledNoticePath", () => {
   it("vuelve al panel del anfitrión con la reserva cancelada", () => {
     expect(hostCancelledNoticePath(BOOKING_ID)).toBe(`/anfitrion?cancelada=${BOOKING_ID}`);
   });
+
+  it("conserva el filtro por casa si es un UUID", () => {
+    const houseId = "f6eb4baa-d138-4540-823c-19956308bd60";
+    expect(hostCancelledNoticePath(BOOKING_ID, houseId)).toBe(
+      `/anfitrion?cancelada=${BOOKING_ID}&casa=${houseId}`,
+    );
+  });
+
+  it.each(["", "no-es-uuid", "/evil&x=1", undefined, 42])(
+    "ignora un filtro que no es un UUID (%s)",
+    (houseFilter) => {
+      expect(hostCancelledNoticePath(BOOKING_ID, houseFilter)).toBe(
+        `/anfitrion?cancelada=${BOOKING_ID}`,
+      );
+    },
+  );
 });

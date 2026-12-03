@@ -138,6 +138,29 @@ export const profileRowSchema = z.object({
 
 export type ProfileRow = z.infer<typeof profileRowSchema>;
 
+/**
+ * Mensaje si un usuario YA existente con el email del seed tiene otro rol, o
+ * `null` si se puede reutilizar. Se comprueba ANTES de cambiarle la contraseña
+ * y los metadatos. Usa `user_metadata.role` (lo único que ve la API de admin
+ * sin privilegios sobre `public`); la comprobación definitiva sigue siendo la
+ * de `public.profiles` tras iniciar sesión.
+ */
+export function findExistingRoleConflict(
+  existingMetadata: Readonly<Record<string, unknown>> | null | undefined,
+  seedUser: SeedUser,
+): string | null {
+  const existingRole = existingMetadata?.role;
+  if (existingRole === seedUser.role) {
+    return null;
+  }
+  const found = typeof existingRole === "string" ? `rol "${existingRole}"` : "un rol desconocido";
+  return (
+    `El usuario ${seedUser.email} ya existe con ${found} y el seed necesita "${seedUser.role}". ` +
+    "No se ha modificado nada. El rol no se puede cambiar: borra ese usuario en Supabase " +
+    "(Authentication → Users) y repite el seed."
+  );
+}
+
 /** Nombre de archivo local de una foto: `<slug>-<n>.webp`. */
 const photoFileName = z
   .string()

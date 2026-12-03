@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 import { BookingItem } from "@/components/my-bookings/booking-item";
 import { CancelBookingForm } from "@/components/my-bookings/cancel-booking-form";
-import { CancelSuccess } from "@/components/my-bookings/cancel-success";
+import { SuccessNotice } from "@/components/ui/success-notice";
 import { ReviewAction } from "@/components/my-bookings/review-action";
 import { CANCELLED_PARAM, parseCancelledParam } from "@/lib/bookings/cancel";
 import {
@@ -143,14 +143,14 @@ export function MyBookingsView({
   return (
     <div className="flex flex-col gap-8">
       {justReviewed === undefined ? null : (
-        <CancelSuccess key={`reviewed-${justReviewed.id}`}>
+        <SuccessNotice key={`reviewed-${justReviewed.id}`}>
           ¡Gracias! Hemos guardado tu valoración de {justReviewed.houseTitle}{" "}
           {stayRangeLabel(justReviewed.checkIn, justReviewed.checkOut)}. Ya aparece en{" "}
           <Link href={`/casas/${justReviewed.houseId}`} className="font-medium underline">
             la ficha de la casa
           </Link>
           .
-        </CancelSuccess>
+        </SuccessNotice>
       )}
 
       {reviews === null && groups.past.length > 0 ? (
@@ -161,11 +161,11 @@ export function MyBookingsView({
       ) : null}
 
       {justCancelled === undefined ? null : (
-        <CancelSuccess key={justCancelled.id}>
+        <SuccessNotice key={justCancelled.id}>
           Has cancelado tu reserva en {justCancelled.houseTitle}{" "}
           {stayRangeLabel(justCancelled.checkIn, justCancelled.checkOut)}. Esas fechas vuelven a
           estar disponibles.
-        </CancelSuccess>
+        </SuccessNotice>
       )}
 
       <BookingSection

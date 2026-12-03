@@ -149,6 +149,18 @@ describe("cancellationDetail", () => {
       cancellationDetail({ total: 1, cancelled: 1, byGuest: 1, byHost: 0, byUnknown: 0, rate: 1 }),
     ).toBe("1 cancelada de 1 reserva. Inquilinos: 1 · Tú: 0.");
   });
+
+  it("formatea los recuentos grandes con separador de miles", () => {
+    const detail = cancellationDetail({
+      total: 50_000,
+      cancelled: 30_000,
+      byGuest: 10_000,
+      byHost: 20_000,
+      byUnknown: 0,
+      rate: 0.48,
+    });
+    expect(detail).toBe("30.000 canceladas de 50.000 reservas. Inquilinos: 10.000 · Tú: 20.000.");
+  });
 });
 
 describe("MonthSelector", () => {
@@ -157,6 +169,9 @@ describe("MonthSelector", () => {
     expect(html).toContain('method="get"');
     expect(html).toContain('action="/anfitrion/estadisticas"');
     expect(html).toContain('type="month"');
+    // `pattern` y `placeholder` no son válidos en <input type="month">.
+    expect(html).not.toContain("pattern=");
+    expect(html).not.toContain("placeholder=");
     expect(html).toContain('name="mes"');
     expect(html).toContain('value="2026-12"');
     expect(html).toContain('href="/anfitrion/estadisticas?mes=2026-11"');

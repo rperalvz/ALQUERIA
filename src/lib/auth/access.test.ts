@@ -9,7 +9,9 @@ import {
   loginPathFor,
   requiredRoleForPath,
   resolvePostLoginPath,
+  SIGN_UP_PATH,
   safeRedirectPath,
+  signUpPathFor,
 } from "@/lib/auth/access";
 
 // Rutas que, tras normalizar los segmentos de punto, se convierten en una URL
@@ -147,6 +149,22 @@ describe("loginPathFor", () => {
     expect(loginPathFor("//evil.com")).toBe(LOGIN_PATH);
     expect(loginPathFor("https://evil.com")).toBe(LOGIN_PATH);
     expect(loginPathFor("/")).toBe(LOGIN_PATH);
+  });
+});
+
+describe("signUpPathFor", () => {
+  it("añade la ruta de vuelta codificada", () => {
+    expect(signUpPathFor("/casas/abc")).toBe(`${SIGN_UP_PATH}?next=%2Fcasas%2Fabc`);
+  });
+
+  it.each(DOT_SEGMENT_ATTACKS)("no añade la vuelta %s", (value) => {
+    expect(signUpPathFor(value)).toBe(SIGN_UP_PATH);
+  });
+
+  it("no añade una vuelta insegura ni la portada", () => {
+    expect(signUpPathFor("//evil.com")).toBe(SIGN_UP_PATH);
+    expect(signUpPathFor("https://evil.com")).toBe(SIGN_UP_PATH);
+    expect(signUpPathFor("/")).toBe(SIGN_UP_PATH);
   });
 });
 

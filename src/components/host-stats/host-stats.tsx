@@ -215,13 +215,16 @@ export function cancellationDetail(cancellation: CancellationStats): string {
   if (cancellation.total === 0) {
     return "Sin reservas en el mes.";
   }
-  const parts = [`Inquilinos: ${cancellation.byGuest}`, `Tú: ${cancellation.byHost}`];
+  const parts = [
+    `Inquilinos: ${formatCount(cancellation.byGuest)}`,
+    `Tú: ${formatCount(cancellation.byHost)}`,
+  ];
   if (cancellation.byUnknown > 0) {
-    parts.push(`Sin identificar: ${cancellation.byUnknown}`);
+    parts.push(`Sin identificar: ${formatCount(cancellation.byUnknown)}`);
   }
-  return `${cancellation.cancelled} ${
+  return `${formatCount(cancellation.cancelled)} ${
     cancellation.cancelled === 1 ? "cancelada" : "canceladas"
-  } de ${cancellation.total} ${cancellation.total === 1 ? "reserva" : "reservas"}. ${parts.join(" · ")}.`;
+  } de ${formatCount(cancellation.total)} ${cancellation.total === 1 ? "reserva" : "reservas"}. ${parts.join(" · ")}.`;
 }
 
 const CELL = "px-3 py-2 text-right tabular-nums";
@@ -239,9 +242,11 @@ function MetricCells({ metrics }: Readonly<{ metrics: MonthMetrics }>) {
         {formatPercent(cancellation.rate)}
         {cancellation.total === 0 ? null : (
           <span className="block text-xs text-stone-600">
-            {cancellation.cancelled} de {cancellation.total} · Inq. {cancellation.byGuest} · Tú{" "}
-            {cancellation.byHost}
-            {cancellation.byUnknown > 0 ? ` · Sin identificar ${cancellation.byUnknown}` : null}
+            {formatCount(cancellation.cancelled)} de {formatCount(cancellation.total)} · Inq.{" "}
+            {formatCount(cancellation.byGuest)} · Tú {formatCount(cancellation.byHost)}
+            {cancellation.byUnknown > 0
+              ? ` · Sin identificar ${formatCount(cancellation.byUnknown)}`
+              : null}
           </span>
         )}
       </td>
@@ -259,7 +264,7 @@ function RatingCell({ average, count }: Readonly<{ average: number | null; count
         <>
           {formatted}
           <span className="block text-xs text-stone-600">
-            {count} {count === 1 ? "valoración" : "valoraciones"}
+            {formatCount(count)} {count === 1 ? "valoración" : "valoraciones"}
           </span>
         </>
       )}

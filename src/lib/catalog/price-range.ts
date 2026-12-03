@@ -60,13 +60,22 @@ export function sliderStep(binStep: number): number {
   return binStep >= 10 ? binStep / 10 : 1;
 }
 
-/** `aria-valuetext` de un tirador: «50 €», o «Sin mínimo (25 €)» en el extremo. */
+/**
+ * `aria-valuetext` de un tirador: «50 €», o «Sin mínimo (25 €)» en el extremo.
+ * `fieldValue` es lo escrito en el campo numérico: si queda fuera de la escala
+ * (p. ej. un mínimo de la URL por encima del precio más alto), el tirador se
+ * acota a la escala pero el texto dice el valor real del campo.
+ */
 export function thumbValueText(
   side: "min" | "max",
   value: number,
   scaleMin: number,
   scaleMax: number,
+  fieldValue: number | null = null,
 ): string {
+  if (fieldValue !== null && (fieldValue < scaleMin || fieldValue > scaleMax)) {
+    return formatPrice(fieldValue);
+  }
   if (side === "min" && value <= scaleMin) {
     return `Sin mínimo (${formatPrice(value)})`;
   }

@@ -26,7 +26,7 @@ Estados: ⏳ Pendiente · 🔄 En curso · ✅ PASS · ⛔ Bloqueada · ✂️ R
 | T14 | *(Opcional)* Subida de fotos | ✅ PASS | 2 | [T14-subida-fotos](reviews/T14-subida-fotos.md) |
 | T15 | *(Opcional)* Editar casa | ✅ PASS | 1 | [T15-editar-casa](reviews/T15-editar-casa.md) |
 | T17 | *(Opcional)* Filtro de precio con rango e histograma | ✅ PASS | 1 | [T17-filtro-precio](reviews/T17-filtro-precio.md) |
-| T16 | Pulido final y entrega | ⏳ Pendiente | — | — |
+| T16 | Pulido final y entrega | 🔄 En curso | — | — |
 
 ## Decisiones
 

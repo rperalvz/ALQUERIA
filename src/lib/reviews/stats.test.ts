@@ -50,6 +50,7 @@ describe("starShare", () => {
   it("calcula el porcentaje entero", () => {
     expect(starShare(1, 4)).toBe(25);
     expect(starShare(1, 3)).toBe(33);
+    expect(starShare(2, 3)).toBe(67);
     expect(starShare(3, 3)).toBe(100);
   });
 

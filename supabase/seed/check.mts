@@ -24,6 +24,7 @@ import {
 import {
   catalogRowsSchema,
   findCatalogProblems,
+  findForeignHouseIds,
   findPhotoResponseProblem,
 } from "./verify.mts";
 
@@ -122,6 +123,29 @@ async function checkCatalog(env: CheckEnv, hostId: string): Promise<string[]> {
   return rows.flatMap((row) => row.house_photos.map((photo) => photo.path));
 }
 
+/**
+ * Avisa (sin fallar) de casas del catálogo que no son del seed: el seed no
+ * borra casas y la app permite publicarlas, así que es lo esperable tras
+ * probar la app.
+ */
+async function noteForeignHouses(env: CheckEnv): Promise<void> {
+  const { data, error } = await anonClient(env).from("houses").select("id").limit(1000);
+  if (error) {
+    console.info(`AVISO no se pudo comprobar si hay casas ajenas al seed: ${error.message}`);
+    return;
+  }
+  const foreign = findForeignHouseIds(
+    SEED_HOUSES,
+    data.map((row) => String(row.id)),
+  );
+  if (foreign.length > 0) {
+    console.info(
+      `AVISO ${foreign.length} casa(s) del catálogo no son del seed (publicadas desde la app): ` +
+        "no es un fallo, el seed no las toca.",
+    );
+  }
+}
+
 async function checkPhotoUrls(env: CheckEnv, paths: readonly string[]): Promise<void> {
   const bucket = anonClient(env).storage.from(PHOTOS_BUCKET);
   const found: string[] = [];
@@ -153,6 +177,7 @@ async function main(): Promise<void> {
   }
 
   const paths = await checkCatalog(env, hostId);
+  await noteForeignHouses(env);
   if (paths.length > 0) {
     await checkPhotoUrls(env, paths);
   }

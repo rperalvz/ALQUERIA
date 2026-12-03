@@ -84,7 +84,7 @@ export async function cancelBookingAsHost(
   _previous: CancelBookingFormState,
   formData: FormData,
 ): Promise<CancelBookingFormState> {
-  const raw = readFormFields(formData, ["bookingId"]);
+  const raw = readFormFields(formData, ["bookingId", "houseFilter"]);
 
   let user: CurrentUser | null;
   try {
@@ -101,5 +101,5 @@ export async function cancelBookingAsHost(
 
   revalidatePath(HOST_HOME_PATH);
   revalidatePath(GUEST_HOME_PATH);
-  redirect(hostCancelledNoticePath(result.bookingId));
+  redirect(hostCancelledNoticePath(result.bookingId, raw.houseFilter));
 }

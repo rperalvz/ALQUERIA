@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import { DeletePhotoForm } from "@/components/host-panel/delete-photo-form";
 import { PhotoUploader } from "@/components/host-panel/photo-uploader";
-import { CancelSuccess } from "@/components/my-bookings/cancel-success";
+import { SuccessNotice } from "@/components/ui/success-notice";
 import { HOST_HOME_PATH } from "@/lib/auth/access";
 import { buildPhotoUrl } from "@/lib/catalog/houses";
 import { getSupabaseEnv } from "@/lib/env";
@@ -77,7 +77,7 @@ export function HousePhotosView({ result, supabaseUrl, deletedNotice }: HousePho
 
   return (
     <div className="flex flex-col gap-6">
-      {deletedNotice === "ok" ? <CancelSuccess>La foto se ha borrado.</CancelSuccess> : null}
+      {deletedNotice === "ok" ? <SuccessNotice>La foto se ha borrado.</SuccessNotice> : null}
       {deletedNotice === "huerfana" ? (
         <p role="status" className="rounded-md border border-amber-300 bg-amber-50 p-4 text-amber-900">
           La foto se ha quitado de la casa, pero no se ha podido eliminar su archivo del

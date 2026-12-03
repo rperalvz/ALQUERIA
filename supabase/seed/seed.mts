@@ -29,6 +29,7 @@ import {
   MAX_PHOTO_BYTES,
   PHOTOS_BUCKET,
   SeedError,
+  findExistingRoleConflict,
   parseSeedEnv,
   planHousePhotos,
   profileRowSchema,
@@ -106,6 +107,11 @@ async function ensureUser(
   const existing = await findUserByEmail(admin, seedUser.email);
 
   if (existing) {
+    // Antes de tocar nada: un usuario con otro rol no se reutiliza.
+    const conflict = findExistingRoleConflict(existing.user_metadata, seedUser);
+    if (conflict) {
+      throw new SeedError(conflict);
+    }
     const { error } = await admin.auth.admin.updateUserById(existing.id, {
       password,
       email_confirm: true,

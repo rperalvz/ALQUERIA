@@ -113,3 +113,16 @@ export function findPhotoResponseProblem(
   }
   return null;
 }
+
+/**
+ * Ids de casas del catálogo que no son del seed (publicadas desde la app, por
+ * ejemplo). No es un fallo: el seed no borra casas y la app permite publicar,
+ * así que `seed:check` solo lo avisa.
+ */
+export function findForeignHouseIds(
+  expected: readonly SeedHouse[],
+  catalogIds: readonly string[],
+): string[] {
+  const expectedIds = new Set(expected.map((house) => house.id));
+  return catalogIds.filter((id) => !expectedIds.has(id));
+}

@@ -4,6 +4,7 @@ import { SEED_HOUSES } from "./data.mts";
 import { planHousePhotos } from "./schema.mts";
 import {
   findCatalogProblems,
+  findForeignHouseIds,
   findPhotoResponseProblem,
   type CatalogHouse,
 } from "./verify.mts";
@@ -94,5 +95,20 @@ describe("findPhotoResponseProblem", () => {
     expect(findPhotoResponseProblem("a/0.webp", { ...OK, bytes: 300 * 1024 })).toMatch(
       /300 KB/,
     );
+  });
+});
+
+describe("findForeignHouseIds", () => {
+  const seedIds = SEED_HOUSES.map((house) => house.id);
+
+  it("no devuelve nada si el catálogo solo tiene casas del seed", () => {
+    expect(findForeignHouseIds(SEED_HOUSES, seedIds)).toEqual([]);
+  });
+
+  it("devuelve las casas que no son del seed", () => {
+    expect(findForeignHouseIds(SEED_HOUSES, [...seedIds, "casa-nueva", "otra"])).toEqual([
+      "casa-nueva",
+      "otra",
+    ]);
   });
 });

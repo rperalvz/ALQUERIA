@@ -1,3 +1,5 @@
+import { connection } from "next/server";
+
 import { FilterForm } from "@/components/catalog/filter-form";
 import { HouseCard } from "@/components/catalog/house-card";
 import { parseCatalogFilters, type RawSearchParams } from "@/lib/catalog/filters";
@@ -16,6 +18,9 @@ type CatalogProps = Readonly<{
  * debe renderizarse dentro de un `<Suspense>` (cacheComponents).
  */
 export async function Catalog({ searchParams }: CatalogProps) {
+  // «Hoy» cambia cada día: se calcula en cada petición, nunca en el prerender
+  // (sin esto Next avisa del uso de `new Date()` al prerenderizar `/`).
+  await connection();
   const rawParams = await searchParams;
   const today = todayMadrid();
   const { filters, warnings } = parseCatalogFilters(rawParams, today);

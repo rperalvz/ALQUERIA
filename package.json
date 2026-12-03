@@ -4,6 +4,9 @@
   "private": true,
   "license": "MIT",
   "author": "Raúl Pérez Álvarez",
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",

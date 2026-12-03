@@ -5,7 +5,7 @@ import { Suspense } from "react";
 
 import { AuthCard } from "@/components/auth/auth-card";
 import { SignUpForm } from "@/components/auth/signup-form";
-import { LOGIN_PATH, homePathForRole } from "@/lib/auth/access";
+import { LOGIN_PATH, resolvePostLoginPath, safeRedirectPath } from "@/lib/auth/access";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { buildPageTitle } from "@/lib/site";
 
@@ -13,16 +13,24 @@ export const metadata: Metadata = {
   title: buildPageTitle("Crear cuenta"),
 };
 
-/** Lee la sesión: va dentro de un Suspense. */
-async function SignUpSection() {
+type SignUpPageProps = Readonly<{
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}>;
+
+/** Lee la sesión y `?next=`: va dentro de un Suspense. */
+async function SignUpSection({ searchParams }: SignUpPageProps) {
+  const params = await searchParams;
+  const next = safeRedirectPath(params.next) ?? "";
+
   const user = await getCurrentUser();
   if (user) {
-    redirect(homePathForRole(user.role));
+    // Ya tiene sesión: a la página pedida o a su panel.
+    redirect(resolvePostLoginPath(next, user.role));
   }
-  return <SignUpForm />;
+  return <SignUpForm next={next} />;
 }
 
-export default function SignUpPage() {
+export default function SignUpPage({ searchParams }: SignUpPageProps) {
   return (
     <AuthCard
       title="Crear cuenta"
@@ -36,7 +44,7 @@ export default function SignUpPage() {
       }
     >
       <Suspense fallback={<p className="text-sm text-stone-500">Cargando…</p>}>
-        <SignUpSection />
+        <SignUpSection searchParams={searchParams} />
       </Suspense>
     </AuthCard>
   );

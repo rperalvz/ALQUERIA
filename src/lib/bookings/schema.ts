@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { MAX_NIGHTS } from "@/lib/bookings/price";
+import { MAX_NIGHTS, formatStayDate } from "@/lib/bookings/price";
 import { addDays, daysBetween, isValidIsoDate } from "@/lib/dates";
 
 /**
@@ -71,7 +71,7 @@ export function buildBookingSchema({ today, maxGuests }: BookingSchemaOptions) {
         ctx.addIssue({
           code: "custom",
           path: ["checkOut"],
-          message: `La estancia no puede superar ${MAX_NIGHTS} noches (salida como muy tarde el ${addDays(data.checkIn, MAX_NIGHTS)}).`,
+          message: `La estancia no puede superar ${MAX_NIGHTS} noches (salida como muy tarde el ${formatStayDate(addDays(data.checkIn, MAX_NIGHTS))}).`,
         });
       }
     });

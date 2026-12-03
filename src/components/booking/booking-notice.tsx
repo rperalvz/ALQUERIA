@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { SIGN_UP_PATH, loginPathFor } from "@/lib/auth/access";
+import { loginPathFor, signUpPathFor } from "@/lib/auth/access";
 import type { BookingAccess } from "@/lib/bookings/access";
 
 type BookingNoticeProps = Readonly<{
@@ -18,7 +18,7 @@ export function BookingNotice({ access, houseId }: BookingNoticeProps) {
           inicia sesión
         </Link>{" "}
         con tu cuenta de inquilino o{" "}
-        <Link href={SIGN_UP_PATH} className="font-medium text-emerald-800 underline">
+        <Link href={signUpPathFor(`/casas/${houseId}`)} className="font-medium text-emerald-800 underline">
           crea una cuenta
         </Link>
         .

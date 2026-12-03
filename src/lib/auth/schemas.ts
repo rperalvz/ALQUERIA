@@ -79,6 +79,9 @@ export const signUpSchema = z.object({
       error: `El nombre no puede tener más de ${FULL_NAME_MAX_LENGTH} caracteres.`,
     }),
   role: z.enum(ROLES, { error: "Elige si eres anfitrión o inquilino." }),
+  // Igual que en signInSchema: solo se acota; la decisión de si es segura la
+  // toma resolvePostLoginPath().
+  next: z.string().max(NEXT_MAX_LENGTH).optional().catch(undefined),
 });
 
 export type SignUpInput = z.infer<typeof signUpSchema>;

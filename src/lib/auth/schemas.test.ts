@@ -32,6 +32,13 @@ describe("signUpSchema", () => {
     });
   });
 
+  it("acepta una vuelta opcional y la ignora si es demasiado larga o no es texto", () => {
+    expect(signUpSchema.parse({ ...VALID_SIGN_UP, next: "/casas/abc" }).next).toBe("/casas/abc");
+    expect(signUpSchema.parse(VALID_SIGN_UP).next).toBeUndefined();
+    expect(signUpSchema.parse({ ...VALID_SIGN_UP, next: `/${"a".repeat(2048)}` }).next).toBeUndefined();
+    expect(signUpSchema.parse({ ...VALID_SIGN_UP, next: new File([], "x") }).next).toBeUndefined();
+  });
+
   it("acepta los dos roles", () => {
     expect(signUpSchema.parse({ ...VALID_SIGN_UP, role: "guest" }).role).toBe("guest");
     expect(signUpSchema.parse({ ...VALID_SIGN_UP, role: "host" }).role).toBe("host");

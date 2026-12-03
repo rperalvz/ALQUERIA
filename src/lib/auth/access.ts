@@ -128,8 +128,17 @@ export function loginPathFor(returnTo: string): string {
   return `${LOGIN_PATH}?next=${encodeURIComponent(safe)}`;
 }
 
+/** URL de registro que, tras crear la cuenta, vuelve a `returnTo` (si es segura). */
+export function signUpPathFor(returnTo: string): string {
+  const safe = safeRedirectPath(returnTo);
+  if (safe === null || safe === "/") {
+    return SIGN_UP_PATH;
+  }
+  return `${SIGN_UP_PATH}?next=${encodeURIComponent(safe)}`;
+}
+
 /**
- * Adónde ir después de iniciar sesión: la página pedida (`next`) si es una
+ * Adónde ir después de iniciar sesión o de registrarse: la página pedida (`next`) si es una
  * ruta interna segura que el rol puede ver; si no, el panel del rol.
  */
 export function resolvePostLoginPath(next: unknown, role: Role): string {

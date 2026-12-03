@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { homePathForRole, resolvePostLoginPath } from "@/lib/auth/access";
+import { resolvePostLoginPath } from "@/lib/auth/access";
 import { AUTH_MESSAGES, authErrorMessage } from "@/lib/auth/errors";
 import {
   INVALID_FORM_MESSAGE,
@@ -24,6 +24,7 @@ import { createClient } from "@/lib/supabase/server";
 
 const SIGN_IN_FIELDS: readonly SignInField[] = ["email", "password"];
 const SIGN_UP_FIELDS: readonly SignUpField[] = ["email", "password", "fullName", "role"];
+const SIGN_UP_INPUT_KEYS = [...SIGN_UP_FIELDS, "next"] as const;
 
 /** Iniciar sesión con email y contraseña. */
 export async function signIn(
@@ -70,7 +71,7 @@ export async function signUp(
   _previous: SignUpFormState,
   formData: FormData,
 ): Promise<SignUpFormState> {
-  const raw = readFormFields(formData, SIGN_UP_FIELDS);
+  const raw = readFormFields(formData, SIGN_UP_INPUT_KEYS);
   const values = pickTextValues(raw, ["email", "fullName", "role"]);
 
   const parsed = signUpSchema.safeParse(raw);
@@ -107,7 +108,9 @@ export async function signUp(
   }
 
   revalidatePath("/", "layout");
-  redirect(homePathForRole(profile.profile.role));
+  // Vuelve a la página desde la que se registró (p. ej. la ficha de una casa)
+  // si es una ruta interna segura; si no, al panel del rol.
+  redirect(resolvePostLoginPath(parsed.data.next, profile.profile.role));
 }
 
 /** Cerrar la sesión en este navegador. No recibe datos. */

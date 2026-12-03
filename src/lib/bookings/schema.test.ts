@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { firstFieldErrors } from "@/lib/auth/form-state";
 import { BOOKING_FIELDS } from "@/lib/bookings/form-state";
-import { MAX_NIGHTS } from "@/lib/bookings/price";
+import { MAX_NIGHTS, formatStayDate } from "@/lib/bookings/price";
 import { buildBookingSchema, houseIdSchema } from "@/lib/bookings/schema";
 import { addDays, todayMadrid } from "@/lib/dates";
 
@@ -70,6 +70,12 @@ describe("buildBookingSchema", () => {
       expect(errorsOf({ ...valid, checkOut: addDays(valid.checkIn, MAX_NIGHTS + 1) }).checkOut).toMatch(
         new RegExp(`no puede superar ${MAX_NIGHTS} noches`),
       );
+    });
+
+    it("el mensaje del tope muestra la fecha límite legible, no en ISO", () => {
+      const message = errorsOf({ ...valid, checkOut: addDays(valid.checkIn, MAX_NIGHTS + 1) }).checkOut;
+      expect(message).toContain(formatStayDate(addDays(valid.checkIn, MAX_NIGHTS)));
+      expect(message).not.toMatch(/\d{4}-\d{2}-\d{2}/);
     });
   });
 

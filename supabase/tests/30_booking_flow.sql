@@ -263,7 +263,7 @@ select tests.login('host1');
 select tests.throws(
   $$insert into public.bookings (house_id, check_in, check_out, guests)
     values (tests.id('hDec'), public.today_madrid() + 60, public.today_madrid() + 62, 1)$$,
-  '42501', 'R-05: el anfitrión no reserva su propia casa → 42501'
+  '42501', 'R-06: un anfitrión (sin rol guest) no reserva, ni siquiera su casa → 42501 (R-05 se aísla en 10_rls_and_rules.sql)'
 );
 
 select tests.login('anon');

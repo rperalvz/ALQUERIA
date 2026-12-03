@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 import { BookingItem } from "@/components/my-bookings/booking-item";
 import { CancelBookingForm } from "@/components/my-bookings/cancel-booking-form";
-import { CancelSuccess } from "@/components/my-bookings/cancel-success";
+import { SuccessNotice } from "@/components/ui/success-notice";
 import { BookingSection } from "@/components/my-bookings/my-bookings";
 import { HOST_HOME_PATH } from "@/lib/auth/access";
 import { CANCELLED_PARAM, parseCancelledParam } from "@/lib/bookings/cancel";
@@ -138,11 +138,11 @@ export function HostBookingsView({
   return (
     <div className="flex flex-col gap-8">
       {justCancelled === undefined ? null : (
-        <CancelSuccess key={justCancelled.id}>
+        <SuccessNotice key={justCancelled.id}>
           Has cancelado la reserva de {justCancelled.guestName} en {justCancelled.houseTitle}{" "}
           {stayRangeLabel(justCancelled.checkIn, justCancelled.checkOut)}. Esas fechas vuelven a
           estar disponibles.
-        </CancelSuccess>
+        </SuccessNotice>
       )}
 
       {result.houses.length > 1 ? (
@@ -172,6 +172,7 @@ export function HostBookingsView({
                     bookingId={booking.id}
                     houseTitle={booking.houseTitle}
                     guestName={booking.guestName}
+                    houseFilter={result.selectedHouseId ?? undefined}
                     stayLabel={stayRangeLabel(booking.checkIn, booking.checkOut)}
                   />
                 ) : undefined,

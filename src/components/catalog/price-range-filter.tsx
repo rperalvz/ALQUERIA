@@ -189,7 +189,7 @@ function HistogramView({
           <input
             type="range"
             aria-label="Precio mínimo por noche (deslizador)"
-            aria-valuetext={thumbValueText("min", thumbs.min, scaleMin, scaleMax)}
+            aria-valuetext={thumbValueText("min", thumbs.min, scaleMin, scaleMax, selectedMin)}
             min={scaleMin}
             max={scaleMax}
             step={step}
@@ -210,7 +210,7 @@ function HistogramView({
           <input
             type="range"
             aria-label="Precio máximo por noche (deslizador)"
-            aria-valuetext={thumbValueText("max", thumbs.max, scaleMin, scaleMax)}
+            aria-valuetext={thumbValueText("max", thumbs.max, scaleMin, scaleMax, selectedMax)}
             min={scaleMin}
             max={scaleMax}
             step={step}

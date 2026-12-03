@@ -11,7 +11,7 @@ describe("BookingNotice", () => {
   it("visitante: enlaza a login volviendo a la ficha, y a registro; sin formulario", () => {
     const html = renderToStaticMarkup(<BookingNotice access="anonymous" houseId={HOUSE_ID} />);
     expect(html).toContain(`href="/login?next=${encodeURIComponent(`/casas/${HOUSE_ID}`)}"`);
-    expect(html).toContain('href="/registro"');
+    expect(html).toContain(`href="/registro?next=${encodeURIComponent(`/casas/${HOUSE_ID}`)}"`);
     expect(html).not.toContain("<form");
   });
 

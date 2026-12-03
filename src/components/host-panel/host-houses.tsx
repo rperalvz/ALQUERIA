@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { CancelSuccess } from "@/components/my-bookings/cancel-success";
+import { SuccessNotice } from "@/components/ui/success-notice";
 import { formatPrice } from "@/lib/catalog/houses";
 import { EDITED_PARAM, editHousePath, parseEditedParam } from "@/lib/houses/edit";
 import { fetchOwnHouses, type OwnHouse, type OwnHousesResult } from "@/lib/houses/host-houses";
@@ -55,7 +55,7 @@ export function HostHousesView({ result, publishedId, editedId }: HostHousesView
   return (
     <div className="flex flex-col gap-6">
       {published === undefined ? null : (
-        <CancelSuccess key={published.id}>
+        <SuccessNotice key={published.id}>
           Has publicado «{published.title}».{" "}
           <Link href={`/casas/${published.id}`} className="font-medium underline">
             Ver la ficha de la casa
@@ -64,16 +64,16 @@ export function HostHousesView({ result, publishedId, editedId }: HostHousesView
           <Link href={housePhotosPath(published.id)} className="font-medium underline">
             Añadir fotos
           </Link>
-        </CancelSuccess>
+        </SuccessNotice>
       )}
 
       {edited === undefined ? null : (
-        <CancelSuccess key={`edited-${edited.id}`}>
+        <SuccessNotice key={`edited-${edited.id}`}>
           Has guardado los cambios de «{edited.title}».{" "}
           <Link href={`/casas/${edited.id}`} className="font-medium underline">
             Ver la ficha de la casa
           </Link>
-        </CancelSuccess>
+        </SuccessNotice>
       )}
 
       <Link href={NEW_HOUSE_PATH} className={PUBLISH_LINK_CLASS}>

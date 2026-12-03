@@ -10,6 +10,7 @@ import {
   type RawCancelForm,
 } from "@/lib/bookings/cancel";
 import { HOST_CANCEL_MESSAGES, cancelErrorMessage } from "@/lib/bookings/errors";
+import { HOUSE_FILTER_PARAM, parseHouseFilter } from "@/lib/bookings/host-bookings";
 import { isValidIsoDate } from "@/lib/dates";
 
 /**
@@ -84,7 +85,16 @@ export async function cancelHostBooking(
   return cancelCheckedBooking(supabase, bookingId.data, row.data, now, HOST_CANCEL_MESSAGES);
 }
 
-/** URL del panel a la que se vuelve tras cancelar, con el aviso de éxito. */
-export function hostCancelledNoticePath(bookingId: string): string {
-  return `${HOST_HOME_PATH}?${CANCELLED_PARAM}=${encodeURIComponent(bookingId)}`;
+/**
+ * URL del panel a la que se vuelve tras cancelar, con el aviso de éxito. Si el
+ * anfitrión tenía el panel filtrado por casa (`?casa=<id>`), el filtro se
+ * conserva; `houseFilter` viene del cliente, así que solo se acepta un UUID.
+ */
+export function hostCancelledNoticePath(bookingId: string, houseFilter?: unknown): string {
+  const params = new URLSearchParams({ [CANCELLED_PARAM]: bookingId });
+  const filter = parseHouseFilter(typeof houseFilter === "string" ? houseFilter : undefined);
+  if (filter.kind === "house") {
+    params.set(HOUSE_FILTER_PARAM, filter.houseId);
+  }
+  return `${HOST_HOME_PATH}?${params.toString()}`;
 }
