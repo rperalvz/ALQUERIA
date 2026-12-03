@@ -8,33 +8,49 @@ type Result = Readonly<{ data: unknown; error: { message: string } | null }>;
 
 type Call = readonly [string, ...unknown[]];
 
-/** Cliente de Supabase falso: registra las llamadas y devuelve resultados fijos. */
-function fakeClient(options: { houses: Result; rpc?: Result }) {
+/**
+ * Cliente de Supabase falso: registra las llamadas y devuelve resultados fijos.
+ * La consulta de precios (`select("id, price_per_night")`) usa `prices`; el resto, `houses`.
+ */
+function fakeClient(options: { houses: Result; prices?: Result; rpc?: Result }) {
   const calls: Call[] = [];
-  const builder = {
-    eq(column: string, value: unknown) {
-      calls.push(["eq", column, value]);
-      return builder;
-    },
-    gte(column: string, value: unknown) {
-      calls.push(["gte", column, value]);
-      return builder;
-    },
-    lte(column: string, value: unknown) {
-      calls.push(["lte", column, value]);
-      return builder;
-    },
-    order() {
-      return builder;
-    },
-    then(resolve: (result: Result) => void) {
-      resolve(options.houses);
-    },
-  };
+  function makeBuilder(result: Result, label: string) {
+    const builder = {
+      eq(column: string, value: unknown) {
+        calls.push([`${label}.eq`, column, value]);
+        calls.push(["eq", column, value]);
+        return builder;
+      },
+      gte(column: string, value: unknown) {
+        calls.push([`${label}.gte`, column, value]);
+        calls.push(["gte", column, value]);
+        return builder;
+      },
+      lte(column: string, value: unknown) {
+        calls.push([`${label}.lte`, column, value]);
+        calls.push(["lte", column, value]);
+        return builder;
+      },
+      order() {
+        return builder;
+      },
+      then(resolve: (result: Result) => void) {
+        resolve(result);
+      },
+    };
+    return builder;
+  }
   const client = {
     from(table: string) {
       calls.push(["from", table]);
-      return { select: () => builder };
+      return {
+        select(columns: string) {
+          calls.push(["select", columns]);
+          return columns === "id, price_per_night"
+            ? makeBuilder(options.prices ?? options.houses, "prices")
+            : makeBuilder(options.houses, "catalog");
+        },
+      };
     },
     rpc(fn: string, args: unknown) {
       calls.push(["rpc", fn, args]);
@@ -44,12 +60,12 @@ function fakeClient(options: { houses: Result; rpc?: Result }) {
   return { client: client as unknown as SupabaseClient, calls };
 }
 
-function houseRow(id: string) {
+function houseRow(id: string, price = 100) {
   return {
     id,
     title: `Casa ${id}`,
     province: "Teruel",
-    price_per_night: 100,
+    price_per_night: price,
     max_guests: 4,
     bedrooms: 2,
     pets_allowed: false,
@@ -115,7 +131,11 @@ describe("fetchCatalog", () => {
 
   it("si todas las casas están ocupadas devuelve una lista vacía (estado vacío)", async () => {
     const { client } = fakeClient({ houses: ok([houseRow("a")]), rpc: ok(["a"]) });
-    expect(await fetchCatalog(client, withDates)).toEqual({ status: "ok", houses: [] });
+    expect(await fetchCatalog(client, withDates)).toEqual({
+      status: "ok",
+      houses: [],
+      priceSamples: [],
+    });
   });
 
   it("combina fechas con otros filtros", async () => {
@@ -146,6 +166,89 @@ describe("fetchCatalog", () => {
   it("error si las filas de casas tienen un formato inesperado", async () => {
     const { client } = fakeClient({ houses: ok([{ id: "a" }]) });
     expect(await fetchCatalog(client, EMPTY_FILTERS)).toEqual({ status: "error" });
+  });
+});
+
+describe("fetchCatalog: precio e histograma", () => {
+  const priceFilter: CatalogFilters = { ...EMPTY_FILTERS, minPrice: 50, maxPrice: 120 };
+  const priceRow = (id: string, price: number) => ({ id, price_per_night: price });
+
+  it("aplica el rango de precio al catálogo (min <= precio <= max)", async () => {
+    const { client, calls } = fakeClient({ houses: ok([]), prices: ok([]) });
+    await fetchCatalog(client, priceFilter);
+    expect(calls).toEqual(
+      expect.arrayContaining([
+        ["catalog.gte", "price_per_night", 50],
+        ["catalog.lte", "price_per_night", 120],
+      ]),
+    );
+  });
+
+  it("sin filtro de precio los precios del histograma son los del catálogo (sin consulta extra)", async () => {
+    const { client, calls } = fakeClient({
+      houses: ok([houseRow("a", 60), houseRow("b", 90), houseRow("c", 200)]),
+      rpc: ok(["c"]),
+    });
+    const result = await fetchCatalog(client, { ...EMPTY_FILTERS, pool: true, dates: withDates.dates });
+    expect(result.status === "ok" && result.priceSamples).toEqual([60, 90]);
+    expect(calls.filter(([name]) => name === "select")).toHaveLength(1);
+    expect(calls.filter(([name]) => name === "rpc")).toHaveLength(1);
+  });
+
+  it("con filtro de precio, el histograma sale de otra consulta sin las condiciones de precio", async () => {
+    const { client, calls } = fakeClient({
+      houses: ok([houseRow("b", 90)]),
+      prices: ok([priceRow("a", 20), priceRow("b", 90), priceRow("c", 300)]),
+    });
+    const result = await fetchCatalog(client, { ...priceFilter, province: "Soria" });
+    expect(result.status === "ok" && result.houses.map((h) => h.id)).toEqual(["b"]);
+    expect(result.status === "ok" && result.priceSamples).toEqual([20, 90, 300]);
+    expect(calls).toContainEqual(["select", "id, price_per_night"]);
+    expect(calls).toContainEqual(["prices.eq", "province", "Soria"]);
+    expect(calls.some(([name]) => name === "prices.gte" || name === "prices.lte")).toBe(false);
+  });
+
+  it("con fechas y filtro de precio, el histograma excluye las casas no disponibles", async () => {
+    const { client } = fakeClient({
+      houses: ok([houseRow("a", 80)]),
+      prices: ok([priceRow("a", 80), priceRow("b", 400), priceRow("c", 30)]),
+      rpc: ok(["b"]),
+    });
+    const result = await fetchCatalog(client, { ...priceFilter, dates: withDates.dates });
+    expect(result.status === "ok" && result.priceSamples).toEqual([80, 30]);
+  });
+
+  it("si falla la consulta de precios el catálogo sigue y el histograma se omite (null)", async () => {
+    const { client } = fakeClient({ houses: ok([houseRow("a", 80)]), prices: failure });
+    const result = await fetchCatalog(client, priceFilter);
+    expect(result.status === "ok" && result.houses.map((h) => h.id)).toEqual(["a"]);
+    expect(result.status === "ok" && result.priceSamples).toBeNull();
+  });
+
+  it("si la respuesta de precios tiene un formato inesperado el histograma se omite", async () => {
+    const { client } = fakeClient({ houses: ok([houseRow("a")]), prices: ok([{ id: "a" }]) });
+    const result = await fetchCatalog(client, priceFilter);
+    expect(result.status === "ok" && result.priceSamples).toBeNull();
+  });
+
+  it("si falla la disponibilidad hay error aunque los precios lleguen (nunca un histograma sin filtrar)", async () => {
+    const { client } = fakeClient({
+      houses: ok([houseRow("a")]),
+      prices: ok([priceRow("a", 80)]),
+      rpc: failure,
+    });
+    expect(await fetchCatalog(client, { ...priceFilter, dates: withDates.dates })).toEqual({
+      status: "error",
+    });
+  });
+
+  it("los precios numéricos que llegan como texto (numeric) se convierten", async () => {
+    const { client } = fakeClient({
+      houses: ok([]),
+      prices: ok([priceRow("a", "85.50" as unknown as number)]),
+    });
+    const result = await fetchCatalog(client, priceFilter);
+    expect(result.status === "ok" && result.priceSamples).toEqual([85.5]);
   });
 });
 

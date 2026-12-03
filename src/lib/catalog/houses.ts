@@ -71,6 +71,26 @@ export function parseHouseRows(rows: unknown): CatalogHouse[] | null {
   }));
 }
 
+/** Columnas de la consulta ligera que alimenta el histograma de precios. */
+export const PRICE_SELECT = "id, price_per_night";
+
+const priceRowSchema = z.object({
+  id: z.string().min(1),
+  price_per_night: z.coerce.number(),
+});
+
+/** Precio de una casa (con su id para poder descartar las no disponibles). */
+export type HousePrice = Readonly<{ id: string; pricePerNight: number }>;
+
+/** Filas de `PRICE_SELECT` → precios; `null` si el formato no es el esperado. */
+export function parsePriceRows(rows: unknown): HousePrice[] | null {
+  const parsed = z.array(priceRowSchema).safeParse(rows);
+  if (!parsed.success) {
+    return null;
+  }
+  return parsed.data.map((row) => ({ id: row.id, pricePerNight: row.price_per_night }));
+}
+
 /** URL pública de una foto del bucket (`<supabase>/storage/v1/object/public/...`). */
 export function buildPhotoUrl(supabaseUrl: string, path: string): string {
   const base = supabaseUrl.replace(/\/+$/, "");

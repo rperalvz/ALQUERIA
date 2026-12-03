@@ -12,7 +12,7 @@ export type HouseColumn =
 export type HouseCondition =
   | Readonly<{ op: "eq"; column: "province"; value: string }>
   | Readonly<{ op: "eq"; column: "pets_allowed" | "has_pool" | "has_wifi"; value: true }>
-  | Readonly<{ op: "gte"; column: "max_guests"; value: number }>
+  | Readonly<{ op: "gte"; column: "max_guests" | "price_per_night"; value: number }>
   | Readonly<{ op: "lte"; column: "price_per_night"; value: number }>;
 
 /**
@@ -21,10 +21,16 @@ export type HouseCondition =
  *
  * - provincia: igualdad exacta;
  * - personas: `max_guests >= n`;
- * - precio: `price_per_night <= x`;
+ * - precio: `min <= price_per_night <= max` (cualquiera de los dos límites puede faltar);
  * - mascotas / piscina / wifi: solo filtran cuando se activan (`= true`).
+ *
+ * Con `ignorePrice` se omiten las condiciones de precio: es el conjunto de
+ * casas sobre el que se calcula el histograma de precios.
  */
-export function buildHouseConditions(filters: CatalogFilters): readonly HouseCondition[] {
+export function buildHouseConditions(
+  filters: CatalogFilters,
+  options: Readonly<{ ignorePrice?: boolean }> = {},
+): readonly HouseCondition[] {
   const conditions: HouseCondition[] = [];
   if (filters.province !== null) {
     conditions.push({ op: "eq", column: "province", value: filters.province });
@@ -32,8 +38,13 @@ export function buildHouseConditions(filters: CatalogFilters): readonly HouseCon
   if (filters.guests !== null) {
     conditions.push({ op: "gte", column: "max_guests", value: filters.guests });
   }
-  if (filters.maxPrice !== null) {
-    conditions.push({ op: "lte", column: "price_per_night", value: filters.maxPrice });
+  if (options.ignorePrice !== true) {
+    if (filters.minPrice !== null) {
+      conditions.push({ op: "gte", column: "price_per_night", value: filters.minPrice });
+    }
+    if (filters.maxPrice !== null) {
+      conditions.push({ op: "lte", column: "price_per_night", value: filters.maxPrice });
+    }
   }
   if (filters.pets) {
     conditions.push({ op: "eq", column: "pets_allowed", value: true });

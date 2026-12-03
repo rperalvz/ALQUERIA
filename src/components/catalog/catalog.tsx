@@ -1,6 +1,7 @@
 import { FilterForm } from "@/components/catalog/filter-form";
 import { HouseCard } from "@/components/catalog/house-card";
 import { parseCatalogFilters, type RawSearchParams } from "@/lib/catalog/filters";
+import { buildPriceHistogram } from "@/lib/catalog/price-histogram";
 import { fetchCatalog, fetchProvinces } from "@/lib/catalog/queries";
 import { todayMadrid } from "@/lib/dates";
 import { getSupabaseEnv } from "@/lib/env";
@@ -25,6 +26,9 @@ export async function Catalog({ searchParams }: CatalogProps) {
     fetchProvinces(supabase),
   ]);
   const { url: supabaseUrl } = getSupabaseEnv();
+  // Histograma con los precios reales de las casas que cumplen el resto de filtros.
+  const priceSamples = catalog.status === "ok" ? catalog.priceSamples : null;
+  const priceHistogram = priceSamples === null ? null : buildPriceHistogram(priceSamples);
 
   return (
     <div className="flex flex-col gap-6">
@@ -32,6 +36,8 @@ export async function Catalog({ searchParams }: CatalogProps) {
         filters={filters}
         provinces={provinces.status === "ok" ? provinces.provinces : null}
         today={today}
+        priceHistogram={priceHistogram}
+        priceHistogramError={priceSamples === null}
       />
 
       {warnings.length > 0 ? (

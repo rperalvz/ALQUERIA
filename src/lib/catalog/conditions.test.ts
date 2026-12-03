@@ -26,6 +26,31 @@ describe("buildHouseConditions", () => {
     ]);
   });
 
+  it("precio mínimo: price_per_night >= x", () => {
+    expect(buildHouseConditions({ ...EMPTY_FILTERS, minPrice: 50 })).toEqual([
+      { op: "gte", column: "price_per_night", value: 50 },
+    ]);
+  });
+
+  it("rango de precio: mínimo y máximo a la vez", () => {
+    expect(buildHouseConditions({ ...EMPTY_FILTERS, minPrice: 50, maxPrice: 120 })).toEqual([
+      { op: "gte", column: "price_per_night", value: 50 },
+      { op: "lte", column: "price_per_night", value: 120 },
+    ]);
+  });
+
+  it("ignorePrice omite solo las condiciones de precio", () => {
+    expect(
+      buildHouseConditions(
+        { ...EMPTY_FILTERS, minPrice: 50, maxPrice: 120, province: "Soria", pool: true },
+        { ignorePrice: true },
+      ),
+    ).toEqual([
+      { op: "eq", column: "province", value: "Soria" },
+      { op: "eq", column: "has_pool", value: true },
+    ]);
+  });
+
   it("mascotas, piscina y wifi solo filtran cuando se activan (= true)", () => {
     expect(buildHouseConditions({ ...EMPTY_FILTERS, pets: true })).toEqual([
       { op: "eq", column: "pets_allowed", value: true },
@@ -52,14 +77,23 @@ describe("buildHouseConditions", () => {
       ...EMPTY_FILTERS,
       province: "Soria",
       guests: 2,
+      minPrice: 30,
       maxPrice: 80,
       pets: true,
       pool: true,
       wifi: true,
     });
-    expect(conditions).toHaveLength(6);
+    expect(conditions).toHaveLength(7);
     expect(conditions.map((c) => c.column).sort()).toEqual(
-      ["has_pool", "has_wifi", "max_guests", "pets_allowed", "price_per_night", "province"].sort(),
+      [
+        "has_pool",
+        "has_wifi",
+        "max_guests",
+        "pets_allowed",
+        "price_per_night",
+        "price_per_night",
+        "province",
+      ].sort(),
     );
   });
 });

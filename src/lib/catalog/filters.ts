@@ -21,6 +21,9 @@ export type StayDates = Readonly<{
 export type CatalogFilters = Readonly<{
   province: string | null;
   guests: number | null;
+  /** Precio mínimo por noche; `null` = sin mínimo (el 0 equivale a «sin mínimo»). */
+  minPrice: number | null;
+  /** Precio máximo por noche; `null` = sin máximo. */
   maxPrice: number | null;
   pets: boolean;
   pool: boolean;
@@ -37,6 +40,7 @@ export type ParsedCatalogFilters = Readonly<{
 export const EMPTY_FILTERS: CatalogFilters = {
   province: null,
   guests: null,
+  minPrice: null,
   maxPrice: null,
   pets: false,
   pool: false,
@@ -59,6 +63,14 @@ const priceSchema = z
   .pipe(z.string().regex(/^\d{1,6}(\.\d{1,2})?$/))
   .transform(Number)
   .pipe(z.number().positive().max(MAX_PRICE_FILTER));
+
+// Mínimo: igual que el máximo pero admite 0 (los negativos no pasan la expresión regular).
+const minPriceSchema = z
+  .string()
+  .transform((value) => value.replace(",", "."))
+  .pipe(z.string().regex(/^\d{1,6}(\.\d{1,2})?$/))
+  .transform(Number)
+  .pipe(z.number().min(0).max(MAX_PRICE_FILTER));
 
 const dateSchema = z.string().refine(isValidIsoDate);
 
@@ -119,16 +131,8 @@ export function parseCatalogFilters(raw: RawSearchParams, today: string): Parsed
     }
   }
 
-  let maxPrice: number | null = null;
-  const priceParam = readParam(raw, "max_price");
-  if (priceParam !== undefined) {
-    const parsed = priceSchema.safeParse(priceParam);
-    if (parsed.success) {
-      maxPrice = parsed.data;
-    } else {
-      warnings.push("El precio máximo debe ser un número positivo; se ha ignorado.");
-    }
-  }
+  const prices = parsePriceRange(readParam(raw, "min_price"), readParam(raw, "max_price"));
+  warnings.push(...prices.warnings);
 
   const flags = {
     pets: false,
@@ -158,9 +162,58 @@ export function parseCatalogFilters(raw: RawSearchParams, today: string): Parsed
   }
 
   return {
-    filters: { province, guests, maxPrice, ...flags, dates: dates.dates },
+    filters: {
+      province,
+      guests,
+      minPrice: prices.minPrice,
+      maxPrice: prices.maxPrice,
+      ...flags,
+      dates: dates.dates,
+    },
     warnings,
   };
+}
+
+/**
+ * Rango de precio por noche (`min_price`, `max_price`). Cada límite se valida
+ * por separado (inválido → se ignora con aviso) y cualquiera de los dos puede
+ * faltar. Criterio del mínimo: vacío o 0 significan «sin mínimo» (`null`); no se
+ * admiten negativos. Si ambos son válidos pero min > max se ignora el par
+ * entero con un aviso (min = max sí es válido: un precio exacto).
+ */
+function parsePriceRange(
+  minParam: string | undefined,
+  maxParam: string | undefined,
+): Readonly<{ minPrice: number | null; maxPrice: number | null; warnings: string[] }> {
+  const warnings: string[] = [];
+
+  let minPrice: number | null = null;
+  if (minParam !== undefined) {
+    const parsed = minPriceSchema.safeParse(minParam);
+    if (parsed.success) {
+      minPrice = parsed.data === 0 ? null : parsed.data;
+    } else {
+      warnings.push("El precio mínimo debe ser un número igual o mayor que 0; se ha ignorado.");
+    }
+  }
+
+  let maxPrice: number | null = null;
+  if (maxParam !== undefined) {
+    const parsed = priceSchema.safeParse(maxParam);
+    if (parsed.success) {
+      maxPrice = parsed.data;
+    } else {
+      warnings.push("El precio máximo debe ser un número positivo; se ha ignorado.");
+    }
+  }
+
+  if (minPrice !== null && maxPrice !== null && minPrice > maxPrice) {
+    warnings.push(
+      "El precio mínimo no puede ser mayor que el máximo; se han ignorado los dos límites de precio.",
+    );
+    return { minPrice: null, maxPrice: null, warnings };
+  }
+  return { minPrice, maxPrice, warnings };
 }
 
 function parseStayDates(

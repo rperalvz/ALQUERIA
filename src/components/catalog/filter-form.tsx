@@ -1,7 +1,10 @@
 import Link from "next/link";
 
+import { PriceHistogramTable } from "@/components/catalog/price-histogram-table";
+import { PriceRangeFilter } from "@/components/catalog/price-range-filter";
 import { DateRangeFields } from "@/components/dates/date-range-fields";
 import { MAX_GUESTS_FILTER, MAX_PROVINCE_LENGTH, type CatalogFilters } from "@/lib/catalog/filters";
+import type { PriceHistogram } from "@/lib/catalog/price-histogram";
 
 type FilterFormProps = Readonly<{
   filters: CatalogFilters;
@@ -9,6 +12,10 @@ type FilterFormProps = Readonly<{
   provinces: readonly string[] | null;
   /** Hoy en Europe/Madrid (AAAA-MM-DD): fecha mínima de entrada. */
   today: string;
+  /** Histograma de precios reales (casas que cumplen el resto de filtros); `null` si no hay casas. */
+  priceHistogram: PriceHistogram | null;
+  /** `true` si no se pudieron leer los precios del histograma. */
+  priceHistogramError: boolean;
 }>;
 
 const inputClass =
@@ -23,8 +30,17 @@ const labelClass = "mb-1 block text-sm font-medium text-stone-700";
  * La provincia es un desplegable con las provincias que tienen casas (evita
  * erratas y tildes distintas, que con igualdad exacta no encontrarían nada).
  * Si la URL trae una provincia que no está en la lista se mantiene como opción.
+ *
+ * El precio es un rango (`min_price`, `max_price`): sin JavaScript son dos campos
+ * numéricos con el histograma; con JavaScript se añade el deslizador.
  */
-export function FilterForm({ filters, provinces, today }: FilterFormProps) {
+export function FilterForm({
+  filters,
+  provinces,
+  today,
+  priceHistogram,
+  priceHistogramError,
+}: FilterFormProps) {
   const provinceOptions =
     provinces === null
       ? null
@@ -39,7 +55,7 @@ export function FilterForm({ filters, provinces, today }: FilterFormProps) {
       aria-label="Filtros del catálogo"
       className="flex flex-col gap-4 rounded-lg border border-stone-200 bg-white p-4"
     >
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <div>
           <label htmlFor="filter-province" className={labelClass}>
             Provincia
@@ -87,22 +103,6 @@ export function FilterForm({ filters, provinces, today }: FilterFormProps) {
           />
         </div>
 
-        <div>
-          <label htmlFor="filter-max-price" className={labelClass}>
-            Precio máximo por noche (€)
-          </label>
-          <input
-            id="filter-max-price"
-            name="max_price"
-            type="number"
-            inputMode="decimal"
-            min={1}
-            step="0.01"
-            defaultValue={filters.maxPrice ?? ""}
-            className={inputClass}
-          />
-        </div>
-
         <fieldset className="min-w-0">
           <legend className={labelClass}>Servicios</legend>
           <div className="flex flex-wrap gap-x-4 gap-y-1 py-1.5">
@@ -121,6 +121,23 @@ export function FilterForm({ filters, provinces, today }: FilterFormProps) {
           </div>
         </fieldset>
       </div>
+
+      <fieldset className="min-w-0">
+        <legend className={labelClass}>Precio por noche (deja vacío un campo para no limitarlo)</legend>
+        {/* La key remonta el filtro cuando cambia el rango de la URL (p. ej.
+            «Limpiar filtros»), para no conservar el estado anterior. */}
+        <PriceRangeFilter
+          key={`${filters.minPrice ?? ""}|${filters.maxPrice ?? ""}`}
+          histogram={priceHistogram}
+          histogramError={priceHistogramError}
+          defaultMin={filters.minPrice}
+          defaultMax={filters.maxPrice}
+          inputClassName={inputClass}
+          labelClassName="block text-xs text-stone-600"
+        >
+          {priceHistogram !== null ? <PriceHistogramTable histogram={priceHistogram} /> : null}
+        </PriceRangeFilter>
+      </fieldset>
 
       <fieldset className="min-w-0">
         <legend className={labelClass}>Disponibilidad (indica entrada y salida)</legend>

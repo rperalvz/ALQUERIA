@@ -2,7 +2,7 @@
 
 Estado del desarrollo. Lo mantiene el **Orquestador**: se actualiza en el mismo commit que cierra cada tarea.
 
-**Tarea actual:** T17 — *(Opcional)* Filtro de precio con rango e histograma
+**Tarea actual:** T16 — Pulido final y entrega
 
 ## Tareas
 
@@ -25,7 +25,7 @@ Estados: ⏳ Pendiente · 🔄 En curso · ✅ PASS · ⛔ Bloqueada · ✂️ R
 | T13 | Estadísticas | ✅ PASS | 1 | [T13-estadisticas](reviews/T13-estadisticas.md) |
 | T14 | *(Opcional)* Subida de fotos | ✅ PASS | 2 | [T14-subida-fotos](reviews/T14-subida-fotos.md) |
 | T15 | *(Opcional)* Editar casa | ✅ PASS | 1 | [T15-editar-casa](reviews/T15-editar-casa.md) |
-| T17 | *(Opcional)* Filtro de precio con rango e histograma | ⏳ Pendiente | — | — |
+| T17 | *(Opcional)* Filtro de precio con rango e histograma | ✅ PASS | 1 | [T17-filtro-precio](reviews/T17-filtro-precio.md) |
 | T16 | Pulido final y entrega | ⏳ Pendiente | — | — |
 
 ## Decisiones
@@ -91,6 +91,8 @@ Estados: ⏳ Pendiente · 🔄 En curso · ✅ PASS · ⛔ Bloqueada · ✂️ R
 - 2026-12-03 — Verificado por el usuario en producción: la migración de T14 (`20261203100000_storage_photo_policies.sql`) está aplicada con sus comprobaciones y la subida y el borrado de fotos funcionan con la app desplegada. No queda nada pendiente del usuario.
 - 2026-12-03 — T15 (decisiones del usuario): las reservas existentes no cambian al editar la casa (`total_price` se calcula al reservar, R-04; R-03 solo al crear); el formulario avisa de que cambiar el precio o la capacidad solo afecta a las reservas nuevas. Sin edición ni reordenación de fotos (sigue en T14) y sin borrar casas.
 - 2026-12-03 — T15 (decisiones del Orquestador): editar en `/anfitrion/casas/[id]/editar` (enlace «Editar» en «Tus casas» y «Editar los datos de la casa» en la página de fotos). Id inválido, casa ajena o inexistente dan el mismo aviso «no encontrada», sin revelar casas de otros. Sin migración: H-01 lo garantiza la RLS de UPDATE existente (el `with check (host_id = auth.uid())` impide el traspaso), probado en `supabase/tests/95_edit_house.sql` (otro host, guest y anon no editan; ni el dueño cambia `host_id`; CHECK de H-02; R-03/R-04). El UPDATE usa una lista cerrada de 9 columnas (nunca `id`, `host_id` ni `created_at`) y pide `select("id")`: 0 filas = casa ajena o inexistente. Tras guardar: `revalidatePath` de `/casas/<id>`, `/` y `/anfitrion` y redirect a `/anfitrion?editada=<id>`, con el aviso genérico (`CancelSuccess`) solo si el id es una casa del propio host. Campos del formulario compartidos con publicar (`house-form-fields.tsx`); errores traducidos con `editErrorMessage`.
+- 2026-12-03 — T17: filtro de precio con rango `min_price`/`max_price` en la URL (`src/lib/catalog/filters.ts`, `conditions.ts`). `min_price` vacío o 0 = sin mínimo; min > max ignora ambos con aviso; min = max es válido. Histograma (`price-histogram.ts`, función pura): ~8 tramos (1–9), escala del mínimo al máximo real redondeados a un paso «bonito» (1, 2, 5, 10, 20, 50, 100… €), `[from, to)` con el máximo en el último tramo; sin casas → `null`. Se calcula sobre las casas que cumplen todos los filtros salvo el precio (`fetchCatalog` devuelve `priceSamples`; con filtro de precio hace una consulta ligera extra con `ignorePrice` y reutiliza el RPC de disponibilidad, una sola vez). Si falla solo esa consulta, el catálogo se muestra y el histograma da un aviso; si falla el RPC, error. Sin JS funcionan los dos campos numéricos del `<form method="get">`; con JS, `PriceRangeFilter` monta dos `<input type="range">` superpuestos sincronizados (`price-range.ts`); un tirador en el extremo vacía su campo. Alternativa textual en `<details>` con tabla (`PriceHistogramTable`). Sin migración ni dependencias nuevas. `FilterForm` ya tiene test de HTML.
+- 2026-12-03 — Deuda (T16): los tiradores de T17 no se han visto en un navegador real (solo funciones puras con tests): comprobar el arrastre y el CSS `.price-thumb` en la verificación de T16. Observaciones menores de Testing: con un mínimo en la URL por encima de la escala, el `aria-valuetext` del tirador muestra el valor acotado, no el del campo; sin test de componente en jsdom.
 
 ## Bloqueos
 

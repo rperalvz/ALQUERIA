@@ -17,6 +17,7 @@ describe("parseCatalogFilters", () => {
     const result = parse({
       province: "",
       guests: "",
+      min_price: "",
       max_price: " ",
       check_in: "",
       check_out: "",
@@ -69,6 +70,86 @@ describe("parseCatalogFilters", () => {
         expect(result.warnings).toHaveLength(1);
       },
     );
+  });
+
+  describe("precio mínimo", () => {
+    it("acepta enteros, decimales y coma decimal", () => {
+      expect(parse({ min_price: "50" }).filters.minPrice).toBe(50);
+      expect(parse({ min_price: "49.5" }).filters.minPrice).toBe(49.5);
+      expect(parse({ min_price: "49,50" }).filters.minPrice).toBe(49.5);
+    });
+
+    it("0 significa sin mínimo y no genera aviso", () => {
+      expect(parse({ min_price: "0" })).toEqual({ filters: EMPTY_FILTERS, warnings: [] });
+      expect(parse({ min_price: "0,00" })).toEqual({ filters: EMPTY_FILTERS, warnings: [] });
+    });
+
+    it.each(["-1", "-0.5", "abc", "1.234", "100001", "Infinity", "1,2,3"])(
+      "ignora %s con aviso",
+      (value) => {
+        const result = parse({ min_price: value });
+        expect(result.filters.minPrice).toBeNull();
+        expect(result.warnings).toHaveLength(1);
+        expect(result.warnings[0]).toContain("mínimo");
+      },
+    );
+  });
+
+  describe("rango de precio", () => {
+    it("aplica mínimo y máximo a la vez", () => {
+      const result = parse({ min_price: "50", max_price: "120" });
+      expect(result.filters).toMatchObject({ minPrice: 50, maxPrice: 120 });
+      expect(result.warnings).toEqual([]);
+    });
+
+    it("cualquiera de los dos puede faltar", () => {
+      expect(parse({ min_price: "50" }).filters).toMatchObject({ minPrice: 50, maxPrice: null });
+      expect(parse({ max_price: "120" }).filters).toMatchObject({ minPrice: null, maxPrice: 120 });
+      expect(parse({ min_price: "50", max_price: "" }).filters).toMatchObject({
+        minPrice: 50,
+        maxPrice: null,
+      });
+    });
+
+    it("min = max es un rango válido (precio exacto)", () => {
+      const result = parse({ min_price: "80", max_price: "80" });
+      expect(result.filters).toMatchObject({ minPrice: 80, maxPrice: 80 });
+      expect(result.warnings).toEqual([]);
+    });
+
+    it("min > max ignora el par entero y avisa, sin lanzar", () => {
+      const result = parse({ min_price: "150", max_price: "100", pool: "true" });
+      expect(result.filters).toMatchObject({ minPrice: null, maxPrice: null, pool: true });
+      expect(result.warnings).toHaveLength(1);
+      expect(result.warnings[0]).toContain("mínimo no puede ser mayor");
+    });
+
+    it("compara con coma decimal y como números (no como texto)", () => {
+      expect(parse({ min_price: "9", max_price: "10" }).filters).toMatchObject({
+        minPrice: 9,
+        maxPrice: 10,
+      });
+      expect(parse({ min_price: "85,5", max_price: "85,49" }).filters.minPrice).toBeNull();
+    });
+
+    it("un límite inválido no impide aplicar el otro", () => {
+      const result = parse({ min_price: "abc", max_price: "120" });
+      expect(result.filters).toMatchObject({ minPrice: null, maxPrice: 120 });
+      expect(result.warnings).toHaveLength(1);
+    });
+
+    it("si ambos son inválidos avisa de cada uno y nunca lanza", () => {
+      const result = parse({ min_price: "-5", max_price: "0" });
+      expect(result.filters).toMatchObject({ minPrice: null, maxPrice: null });
+      expect(result.warnings).toHaveLength(2);
+    });
+
+    it("usa el primer valor si los parámetros se repiten", () => {
+      expect(parse({ min_price: ["10", "20"], max_price: ["30", "5"] }).filters).toMatchObject({
+        minPrice: 10,
+        maxPrice: 30,
+      });
+    });
   });
 
   describe("mascotas, piscina y wifi", () => {
@@ -166,6 +247,7 @@ describe("parseCatalogFilters", () => {
     expect(result.filters).toEqual({
       province: "Teruel",
       guests: null,
+      minPrice: null,
       maxPrice: 120,
       pets: false,
       pool: true,
