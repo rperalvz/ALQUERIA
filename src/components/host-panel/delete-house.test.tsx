@@ -20,10 +20,10 @@ describe("DeleteHouseView", () => {
   describe("casa sin reservas", () => {
     const html = render(free);
 
-    it("muestra el título y advierte de que es definitivo y de que se borran fotos y valoraciones", () => {
+    it("muestra el título y advierte de que es definitivo y de que se borran sus fotos", () => {
       expect(html).toContain("«<span class=\"font-medium\">Casa del Olivo</span>»");
       expect(html).toMatch(/role="alert"[^>]*>.*definitiva y no se puede deshacer/);
-      expect(html).toContain("se borrarán también sus fotos y sus valoraciones");
+      expect(html).toContain("se borrarán también sus fotos");
     });
 
     it("es un formulario con el id en un campo oculto y el botón «Eliminar definitivamente»", () => {

@@ -66,8 +66,8 @@ Por qué lo he diseñado así:
 
 **Pruebas del proceso:** [SPEC](docs/SPEC.md) · [PROGRESS](docs/PROGRESS.md) · [DIRECTRICES](docs/DIRECTRICES.md) · [Revisiones](docs/reviews/)
 
-_Cifras (de los informes de [docs/reviews/](docs/reviews/)): 17 tareas (T01–T17) · 24 iteraciones de revisión · **6 veces `FAIL`**
-(T01, T03, T04, T05, T14 y T16). Diez tareas pasaron a la primera, seis necesitaron una segunda iteración tras un `FAIL`, y la T02 tiene dos iteraciones `PASS`
+_Cifras (de los informes de [docs/reviews/](docs/reviews/)): 18 tareas (T01–T18) · 26 iteraciones de revisión · **7 veces `FAIL`**
+(T01, T03, T04, T05, T14, T16 y T18). Diez tareas pasaron a la primera, siete necesitaron una segunda iteración tras un `FAIL`, y la T02 tiene dos iteraciones `PASS`
 (código y despliegue) porque el primer despliegue falló por una variable de entorno mal nombrada y de tipo incorrecto en Vercel, sin cambios de código._
 
 Qué cazó Testing (cada enlace lleva al informe literal):
@@ -318,8 +318,8 @@ Cosas que **no** están hechas y que haría, de lo anotado durante el desarrollo
   confianza para ir añadiendo funcionalidad encima sin romperlas.
 - **Un test en verde no demuestra que la regla funcione.** Varios `FAIL` (T03, T05 y T14) eran tests que pasaban por la razón
   equivocada, y solo se vio al quitar una cláusula de la migración y comprobar si algún test fallaba.
-- **Que Testing no pueda editar tiene un coste y un beneficio.** Cada fallo tiene que volver a Develop y queda escrito: 6 `FAIL`
-  en 17 tareas, todos con su rastro. El coste son más iteraciones, y los encargos tienen que ser completos porque los
+- **Que Testing no pueda editar tiene un coste y un beneficio.** Cada fallo tiene que volver a Develop y queda escrito: 7 `FAIL`
+  en 18 tareas, todos con su rastro. El coste son más iteraciones, y los encargos tienen que ser completos porque los
   subagentes no ven la conversación.
 - **`cacheComponents` obliga a pensar qué es estático.** Todo acceso a cookies o a `searchParams` va dentro de `<Suspense>`, y
   calcular «hoy» antes de un acceso dinámico da un aviso de prerender (lo resolví con `connection()`). La contrapartida es

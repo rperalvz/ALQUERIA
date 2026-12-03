@@ -61,8 +61,8 @@ export function DeleteHouseView({ result }: Readonly<{ result: DeletableHouseRes
       >
         <p className="font-semibold">Esta acción es definitiva y no se puede deshacer.</p>
         <p>
-          La casa desaparecerá del catálogo y de su ficha, y se borrarán también sus fotos y sus
-          valoraciones. Si prefieres conservarla, pulsa «Cancelar» y no se borrará nada.
+          La casa desaparecerá del catálogo y de su ficha, y se borrarán también sus fotos. Si
+          prefieres conservarla, pulsa «Cancelar» y no se borrará nada.
         </p>
       </div>
       <DeleteHouseForm houseId={house.id} />

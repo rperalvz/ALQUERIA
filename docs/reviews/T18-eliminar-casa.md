@@ -34,3 +34,25 @@ Hay un único fallo, de texto, pero el criterio no permite aprobar con fallos pe
 - **Sin cambios no previstos:** no hay migración, `package.json` no cambia, y en `docs/` solo se tocan `SPEC.md` y `PROGRESS.md`. `service_role` no aparece. No usa `window.confirm` y es un `<form action>`, así que funciona sin JavaScript.
 
 El servidor de `next start` (PID 65798, más sus procesos padre) está parado, y no queda nada escuchando en el puerto 3918.
+
+## Iteración 2 — PASS
+VEREDICTO: PASS
+Tarea: T18 — Eliminar casa desde la web (solo anfitrión dueño), iteración 2
+
+Checks (ejecutados por mí): lint ✔ typecheck ✔ test ✔ (81 ficheros, 1149 tests) build ✔ (ruta `/anfitrion/casas/[id]/eliminar` presente)
+Reglas verificadas: D-01 ✔ D-02 ✔ D-03 ✔ D-04 ✔ D-05 ✔ D-06 ✔ D-07 ✔ D-08 ✔, H-03 ✔ (sin cambios respecto a la iteración 1)
+
+El fallo de la iteración 1 está corregido.
+
+- **Alcance del diff:** `git diff HEAD` (HEAD = 60ac3c7) toca solo estos tres ficheros: `src/components/host-panel/delete-house.tsx`, `src/components/host-panel/delete-house.test.tsx` y `src/lib/houses/delete.ts`.
+  - El texto de la confirmación ahora es «…y se borrarán también sus fotos. Si prefieres conservarla, pulsa «Cancelar» y no se borrará nada.»
+  - El título del `it` y el `expect` del test se actualizaron.
+  - El comentario del paso 4 de `delete.ts` dice «las filas de sus fotos caen en cascada; una casa sin reservas no puede tener valoraciones».
+  - SQL, README, migraciones, `docs/` y `package.json` no cambian, así que no hay regresiones respecto a lo ya verificado.
+- **Menciones a «valoraciones» ligadas al borrado de casas:** ya no queda ninguna que sea inexacta. Las que quedan (grep sobre `src/components/host-panel`, `src/lib/houses`, `src/app/anfitrion`, `supabase/tests/97_delete_house.sql` y `README.md`) son estas:
+  - El comentario de `delete.ts:28` y el de `supabase/tests/97_delete_house.sql:21` explican que una casa sin reservas no puede tener valoraciones, y son exactos.
+  - Las de `src/lib/houses/queries.test.ts` no tienen que ver con el borrado.
+  - La línea del README sobre editar o borrar valoraciones tampoco.
+- **Mutación en copia del scratchpad:** la aserción `toContain("se borrarán también sus fotos")` cubre el texto nuevo. Sin mutar pasan 8 de 8 y, si se quita la frase de las fotos, falla un test.
+
+Observación no bloqueante: el test no impide que vuelva a aparecer «y sus valoraciones» en el texto. Probé esa mutación y los 8 tests siguen pasando, porque `toContain` solo comprueba el prefijo «se borrarán también sus fotos». Sería más sólido añadir `expect(html).not.toContain("valoraciones")` en ese `it`. No lo marco como fallo porque el comportamiento pedido está cubierto y el texto actual es correcto.

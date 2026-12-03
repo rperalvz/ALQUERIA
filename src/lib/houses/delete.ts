@@ -25,7 +25,7 @@ import { fetchDeletableHouse } from "@/lib/houses/delete-queries";
  *      carpeta es de una casa propia, así que sin la fila de la casa ya no se
  *      podrían borrar (y quedarían huérfanos). Si Storage falla con un error, no
  *      se borra nada.
- *   4. Borrar la casa (las filas de fotos y valoraciones caen en cascada).
+ *   4. Borrar la casa (las filas de sus fotos caen en cascada; una casa sin reservas no puede tener valoraciones).
  *
  * Riesgo residual: si entre 1 y 4 alguien reserva la casa (carrera de
  * milisegundos), el paso 4 da 23503 y la casa sigue existiendo pero sin sus

@@ -2,7 +2,7 @@
 
 Estado del desarrollo. Lo mantiene el **Orquestador**: se actualiza en el mismo commit que cierra cada tarea.
 
-**Tarea actual:** T18 — *(Opcional, posterior a la entrega)* Eliminar casa desde la web
+**Tarea actual:** ninguna — todas las tareas (T01–T18) están en ✅ PASS; pendiente de subir T18
 
 ## Tareas
 
@@ -27,7 +27,7 @@ Estados: ⏳ Pendiente · 🔄 En curso · ✅ PASS · ⛔ Bloqueada · ✂️ R
 | T15 | *(Opcional)* Editar casa | ✅ PASS | 1 | [T15-editar-casa](reviews/T15-editar-casa.md) |
 | T17 | *(Opcional)* Filtro de precio con rango e histograma | ✅ PASS | 1 | [T17-filtro-precio](reviews/T17-filtro-precio.md) |
 | T16 | Pulido final y entrega | ✅ PASS | 2 | [T16-pulido-final](reviews/T16-pulido-final.md) |
-| T18 | *(Opcional, posterior a la entrega)* Eliminar casa desde la web | 🔄 En curso | — | — |
+| T18 | *(Opcional, posterior a la entrega)* Eliminar casa desde la web | ✅ PASS | 2 | [T18-eliminar-casa](reviews/T18-eliminar-casa.md) |
 
 ## Decisiones
 
@@ -98,6 +98,8 @@ Estados: ⏳ Pendiente · 🔄 En curso · ✅ PASS · ⛔ Bloqueada · ✂️ R
 - 2026-12-03 — T16: descartado y anotado en «Con más tiempo» del README: 404 HTTP real para casas inexistentes (exige validar en `src/proxy.ts`), aviso `?cancelada=` que persiste al recargar, cancelar sin JavaScript (`<details>`/`<dialog>`) y bloquear en el calendario los días ya reservados. Observación de Testing no bloqueante: la orquestación de `next` en `signUp` no tiene test propio (igual que `signIn`); la lógica de seguridad sí está probada.
 - 2026-12-03 — Pendiente tras subir: (1) comprobar que Vercel despliega con `engines` `>=22.18` (versión de Node del proyecto 22 o 24); (2) verificación en incógnito de producción: `/`, `/casas/<id>`, `/login`, `/registro` (200), `/anfitrion` y `/mis-reservas` (redirigen a `/login?next=…`), URL desconocida (404 en castellano), `/?min_price=…&max_price=…`; (3) ver en un navegador real el deslizador de precio (arrastre y CSS `.price-thumb`), nunca visto fuera de los tests; (4) el usuario revisa «Aprendizajes» y «Con más tiempo» del README y entrega las contraseñas de prueba aparte.
 - 2026-12-03 — T18 (petición del usuario, aprueba el cambio de alcance; revoca el «sin borrar casas» de T15): el anfitrión puede eliminar sus casas desde la web. Criterio por defecto del Orquestador, a confirmar por el usuario: solo se elimina una casa **sin ninguna reserva** (cualquier estado), porque `bookings.house_id` es `ON DELETE RESTRICT` y las reservas no se pueden borrar (C-05); borrarlas arrastraría el historial y las estadísticas. Nueva regla H-03 y tarea T18 en SPEC (con aprobación del usuario). Motivo: había una casa de prueba («PRUEBA DE CASA») en el catálogo de producción que no se podía quitar sin SQL manual.
+- 2026-12-03 — T18 (eliminar casa): `/anfitrion/casas/[id]/eliminar` (enlace «Eliminar» en «Tus casas» y «Eliminar esta casa» en editar), confirmación con `<form action>` (sin JS; `delete-house-form.tsx` es el único `"use client"` por `useActionState`). Lógica en `src/lib/houses/delete.ts`, `delete-queries.ts` y `deleteHouseAction`. Sin migración. Orden: sesión y rol → zod del id → casa propia sin reservas (RLS del host; cualquier estado) → leer rutas de `house_photos` → borrar los objetos de Storage → `DELETE houses` filtrado por `id` y `host_id`. Los objetos van **antes** porque la política de DELETE de `storage.objects` comprueba contra `houses` y, borrada la casa, el dueño ya no puede limpiarlos (probado en `supabase/tests/97_delete_house.sql`). Riesgo residual: si entra una reserva entre la comprobación y el DELETE (23503), la casa sigue pero habría perdido sus fotos; si se borraron todos los objetos se borran sus filas de `house_photos` y se avisa de resubirlas; nunca se pierden reservas. Fallo de Storage antes de borrar → no se borra nada; borrado parcial sin error → se elimina la casa y `?eliminada=huerfana` avisa de archivos sin usar. Aviso de éxito por flag validado (`?eliminada=ok|huerfana`). Una casa con reservas (aunque estén canceladas) no se puede eliminar: es el criterio por defecto del Orquestador, pendiente de confirmar por el usuario. Cifras: 1149 tests y 426 comprobaciones SQL. T18 tuvo un FAIL de texto (la confirmación prometía borrar «valoraciones», imposible en una casa sin reservas; error del encargo del Orquestador). Observación no bloqueante: añadir `not.toContain("valoraciones")` al test de la confirmación.
+- 2026-12-03 — Pendiente tras subir T18: el usuario borra «PRUEBA DE CASA» desde la web (`6fb4af20-760d-46f7-8afe-e08242d95f2c`); si la casa tuviera reservas, la web lo explicará y habrá que decidir qué hacer con ellas.
 
 ## Bloqueos
 
