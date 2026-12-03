@@ -62,9 +62,8 @@ Por qué lo he diseñado así:
 
 **Pruebas del proceso:** [SPEC](docs/SPEC.md) · [PROGRESS](docs/PROGRESS.md) · [DIRECTRICES](docs/DIRECTRICES.md) · [Revisiones](docs/reviews/)
 
-_Cifras (de los informes de [docs/reviews/](docs/reviews/)): 17 tareas (T01–T17) · 22 iteraciones de revisión en las 16 tareas
-revisadas antes de la entrega (T16, la de esta entrega, se cuenta aparte) · **5 veces `FAIL`** (T01, T03, T04, T05 y T14).
-Diez tareas pasaron a la primera, cinco necesitaron una segunda iteración tras un `FAIL`, y la T02 tiene dos iteraciones `PASS`
+_Cifras (de los informes de [docs/reviews/](docs/reviews/)): 17 tareas (T01–T17) · 24 iteraciones de revisión · **6 veces `FAIL`**
+(T01, T03, T04, T05, T14 y T16). Diez tareas pasaron a la primera, seis necesitaron una segunda iteración tras un `FAIL`, y la T02 tiene dos iteraciones `PASS`
 (código y despliegue) porque el primer despliegue falló por una variable de entorno mal nombrada y de tipo incorrecto en Vercel, sin cambios de código._
 
 Qué cazó Testing (cada enlace lleva al informe literal):
@@ -263,8 +262,8 @@ Recorrido sugerido, unos 5 minutos:
 
 ## Estado y alcance
 
-**Hecho y en producción** ([https://alqueria-woad.vercel.app](https://alqueria-woad.vercel.app)): las tareas T01–T15 y T17 pasaron la
-revisión de Testing (`PASS`), y T16 es esta entrega (README, usuarios de prueba y la deuda menor anotada durante el
+**Hecho y en producción** ([https://alqueria-woad.vercel.app](https://alqueria-woad.vercel.app)): las tareas T01–T17 pasaron la
+revisión de Testing (`PASS`); T16 es la entrega (README, usuarios de prueba y la deuda menor anotada durante el
 desarrollo). Las migraciones están aplicadas en el Supabase de producción.
 
 **Recortado:** nada. Las tareas opcionales (T14 subida de fotos, T15 editar casa y T17 filtro de precio) se hicieron, así que no
@@ -272,7 +271,7 @@ se llegó a usar el orden de recorte. T17 no estaba en el plan inicial: se añad
 las fechas encadenadas del formulario de reserva.
 
 El estado de cada tarea, las decisiones y su motivo están en [docs/PROGRESS.md](docs/PROGRESS.md); los veredictos de Testing,
-en [docs/reviews/](docs/reviews/). Al entregar, `npm test` ejecuta 1099 tests y `npm run test:db` 410 comprobaciones SQL.
+en [docs/reviews/](docs/reviews/). Al entregar, `npm test` ejecuta 1102 tests y `npm run test:db` 410 comprobaciones SQL.
 
 ## Con más tiempo
 
@@ -310,8 +309,8 @@ Cosas que **no** están hechas y que haría, de lo anotado durante el desarrollo
   confianza para ir añadiendo funcionalidad encima sin romperlas.
 - **Un test en verde no demuestra que la regla funcione.** Varios `FAIL` (T03, T05 y T14) eran tests que pasaban por la razón
   equivocada, y solo se vio al quitar una cláusula de la migración y comprobar si algún test fallaba.
-- **Que Testing no pueda editar tiene un coste y un beneficio.** Cada fallo tiene que volver a Develop y queda escrito: 5 `FAIL`
-  en 16 tareas revisadas, todos con su rastro. El coste son más iteraciones, y los encargos tienen que ser completos porque los
+- **Que Testing no pueda editar tiene un coste y un beneficio.** Cada fallo tiene que volver a Develop y queda escrito: 6 `FAIL`
+  en 17 tareas, todos con su rastro. El coste son más iteraciones, y los encargos tienen que ser completos porque los
   subagentes no ven la conversación.
 - **`cacheComponents` obliga a pensar qué es estático.** Todo acceso a cookies o a `searchParams` va dentro de `<Suspense>`, y
   calcular «hoy» antes de un acceso dinámico da un aviso de prerender (lo resolví con `connection()`). La contrapartida es

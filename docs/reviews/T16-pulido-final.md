@@ -70,3 +70,28 @@ Observaciones no bloqueantes
 - `signUp` (`src/lib/auth/actions.ts`) y `registro/page.tsx`: la orquestación del `next` no está cubierta. Sustituir `resolvePostLoginPath(parsed.data.next, …)` por `redirect(String(next))`, o ignorar `next` en la page, no hace fallar ningún test. La lógica de seguridad (`safeRedirectPath`, `resolvePostLoginPath`, `signUpPathFor`, `signUpSchema`) sí está probada. Es la misma convención que `signIn`, cuya acción tampoco tiene test, así que no lo marco como fallo. Si se quiere blindar, extraer la decisión a una función pura.
 - `src/app/not-found.tsx` (404 general en castellano) y su test son un añadido pequeño que no figuraba literalmente en la deuda. Es coherente con el pulido, pero conviene que el Orquestador lo registre.
 - Dejé un servidor `next start` en el puerto 3917 que no pude detener (me denegaron `pkill`). Conviene matarlo (`pgrep -fa "next start"`).
+
+## Iteración 2 — PASS
+VEREDICTO: PASS
+Tarea: T16 — Pulido final y entrega (iteración 2)
+Checks (ejecutados por mí): lint ✔ (--max-warnings=0) typecheck ✔ test ✔ (78 ficheros, 1102 tests) build ✔
+
+El único fallo de la iteración 1 está corregido y el árbol de trabajo no tiene cambios fuera de ese alcance.
+
+**Verificaciones**
+- **Título real con `curl`:** probé `next start` en el puerto 3917.
+  - `/casas/abc` responde 200 con `<title>Casa no encontrada | Alquería</title>`.
+  - `/casas/00000000-0000-4000-8000-000000000000` responde igual.
+  - `/` mantiene `<title>Alquería</title>`.
+  - No probé el título de una casa existente con `curl`; está cubierto solo por el test unitario de `houseTitle` y la mutación M3.
+  - Paré el servidor matando los PID 53800, 53813 y 53814. Comprobé después que no queda ningún proceso `next` ni nada escuchando en el 3917.
+- **`error` no se anuncia como "no encontrada":** `houseTitle` en `src/lib/houses/page-title.ts` devuelve «Casa | Alquería» para `error` y «Casa no encontrada | Alquería» solo para `not_found`. El switch es exhaustivo sobre `HouseDetailResult`. `generateMetadata` en `src/app/casas/[id]/page.tsx` lo usa. El cuerpo de la página no cambió, así que el tratamiento del error en pantalla es el mismo que en la iteración 1.
+- **El test nuevo no es tautológico:** hice las mutaciones en una copia de `src/lib` en el scratchpad, no en el repo. Sin mutar pasan 3 de 3, y cada una de estas mutaciones hace fallar un test:
+  - M1 (`error` → «Casa no encontrada»): falla "fallo de lectura…".
+  - M2 (`not_found` → «Casa»): falla "id inexistente o inválido…".
+  - M3 (`ok` → título fijo): falla "con la casa, usa su título".
+- **Metadata muerto retirado:** `src/app/casas/[id]/not-found.tsx` conserva el `<main>`, el `<h1>` «Casa no encontrada» y el enlace a `/`. En `src/app/not-found.test.tsx` solo se quitó la aserción sobre el metadata eliminado; el resto del test sigue ejerciendo el `<main>`, el `<h1>` y el enlace.
+- **Sin regresiones:**
+  - `git diff HEAD` toca solo tres ficheros de `src` (`not-found.tsx`, `page.tsx` y `not-found.test.tsx` de `src/app`) más dos ficheros nuevos en `src/lib/houses` (`page-title.ts` y su test).
+  - No cambian `README.md`, `package.json`, `package-lock.json`, `docs/`, `supabase/` ni nada relacionado con `houseFilter`.
+  - `next` sigue fijado en 16.4.6, como ya se había dado por bueno.

@@ -1,13 +1,6 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 
-import { buildPageTitle } from "@/lib/site";
-
-export const metadata: Metadata = {
-  title: buildPageTitle("Casa no encontrada"),
-};
-
-/** 404 de la ficha: id con formato inválido o casa inexistente. */
+/** 404 de la ficha: id con formato inválido o casa inexistente. El título lo fija `generateMetadata` de `page.tsx`. */
 export default function HouseNotFound() {
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-6 py-8">

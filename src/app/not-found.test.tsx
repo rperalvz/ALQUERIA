@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import NotFound, { metadata } from "@/app/not-found";
-import HouseNotFound, { metadata as houseMetadata } from "@/app/casas/[id]/not-found";
+import HouseNotFound from "@/app/casas/[id]/not-found";
 
 describe("páginas 404", () => {
   it("la general está en castellano, con <main>, título y enlace al catálogo", () => {
@@ -18,6 +18,5 @@ describe("páginas 404", () => {
     expect(html).toContain("<main");
     expect(html).toMatch(/<h1[^>]*>Casa no encontrada<\/h1>/);
     expect(html).toContain('href="/"');
-    expect(houseMetadata.title).toBe("Casa no encontrada | Alquería");
   });
 });

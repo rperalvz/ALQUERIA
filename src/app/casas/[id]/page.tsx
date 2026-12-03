@@ -4,19 +4,17 @@ import { Suspense } from "react";
 
 import { HouseDetailView } from "@/components/house/house-detail";
 import { loadHouse } from "@/lib/houses/load";
-import { buildPageTitle } from "@/lib/site";
+import { houseTitle } from "@/lib/houses/page-title";
 
 type HousePageProps = Readonly<{
   params: Promise<{ id: string }>;
 }>;
 
-/** Título de pestaña con el nombre de la casa; genérico si no existe o falla la lectura. */
+/** Título de pestaña: nombre de la casa, «Casa no encontrada» o genérico si falla la lectura. */
 export async function generateMetadata({ params }: HousePageProps): Promise<Metadata> {
   const { id } = await params;
   const result = await loadHouse(id);
-  return {
-    title: result.status === "ok" ? buildPageTitle(result.house.title) : buildPageTitle("Casa"),
-  };
+  return { title: houseTitle(result) };
 }
 
 export default function HousePage({ params }: HousePageProps) {
