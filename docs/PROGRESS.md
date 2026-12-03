@@ -2,7 +2,7 @@
 
 Estado del desarrollo. Lo mantiene el **Orquestador**: se actualiza en el mismo commit que cierra cada tarea.
 
-**Tarea actual:** ninguna — todas las tareas (T01–T17) están en ✅ PASS; pendiente de subir y de la verificación en producción
+**Tarea actual:** T18 — *(Opcional, posterior a la entrega)* Eliminar casa desde la web
 
 ## Tareas
 
@@ -27,6 +27,7 @@ Estados: ⏳ Pendiente · 🔄 En curso · ✅ PASS · ⛔ Bloqueada · ✂️ R
 | T15 | *(Opcional)* Editar casa | ✅ PASS | 1 | [T15-editar-casa](reviews/T15-editar-casa.md) |
 | T17 | *(Opcional)* Filtro de precio con rango e histograma | ✅ PASS | 1 | [T17-filtro-precio](reviews/T17-filtro-precio.md) |
 | T16 | Pulido final y entrega | ✅ PASS | 2 | [T16-pulido-final](reviews/T16-pulido-final.md) |
+| T18 | *(Opcional, posterior a la entrega)* Eliminar casa desde la web | 🔄 En curso | — | — |
 
 ## Decisiones
 
@@ -96,6 +97,7 @@ Estados: ⏳ Pendiente · 🔄 En curso · ✅ PASS · ⛔ Bloqueada · ✂️ R
 - 2026-12-03 — T16 (pulido final): README completo (estado, cifras de los informes, tipos de fallo cazados, «Con más tiempo», «Aprendizajes» —redactado por Develop, pendiente de que el usuario lo revise—, usuarios de prueba sin contraseñas y tablas al día). Cifras finales: 17 tareas, 24 iteraciones, 6 `FAIL` (T01, T03, T04, T05, T14 y T16). Deuda cerrada: `await connection()` al inicio de `Catalog` (error de prerender `new Date()`); `/registro` admite `next` (`signUpPathFor`, mismo filtro anti open redirect que `/login`); `MAX_NIGHTS` con `formatStayDate`; etiqueta R-06 en `30_booking_flow.sql`; título «Casa no encontrada | Alquería» desde `generateMetadata` (`houseTitle`; el `metadata` del `not-found` no se aplica porque Next sirve el shell con 200) y `<main>` en el not-found; `CancelSuccess` pasa a `SuccessNotice` (`src/components/ui/success-notice.tsx`); `month-selector` sin `pattern`/`placeholder` (etiqueta «Mes (AAAA-MM)»); `formatCount` en los desgloses; `?casa=` se conserva al cancelar como anfitrión (`houseFilter`, validado como UUID); `engines` Node >= 22.18; `seed:check` avisa (sin fallar) de casas ajenas al seed y el seed comprueba el rol antes de actualizar un usuario existente; test de cableado de `DateRangeFields` sin dependencias nuevas; `aria-valuetext` de los tiradores con el valor del campo fuera de escala. Añadido no previsto: `src/app/not-found.tsx` (404 general en castellano). Sin migración nueva.
 - 2026-12-03 — T16: descartado y anotado en «Con más tiempo» del README: 404 HTTP real para casas inexistentes (exige validar en `src/proxy.ts`), aviso `?cancelada=` que persiste al recargar, cancelar sin JavaScript (`<details>`/`<dialog>`) y bloquear en el calendario los días ya reservados. Observación de Testing no bloqueante: la orquestación de `next` en `signUp` no tiene test propio (igual que `signIn`); la lógica de seguridad sí está probada.
 - 2026-12-03 — Pendiente tras subir: (1) comprobar que Vercel despliega con `engines` `>=22.18` (versión de Node del proyecto 22 o 24); (2) verificación en incógnito de producción: `/`, `/casas/<id>`, `/login`, `/registro` (200), `/anfitrion` y `/mis-reservas` (redirigen a `/login?next=…`), URL desconocida (404 en castellano), `/?min_price=…&max_price=…`; (3) ver en un navegador real el deslizador de precio (arrastre y CSS `.price-thumb`), nunca visto fuera de los tests; (4) el usuario revisa «Aprendizajes» y «Con más tiempo» del README y entrega las contraseñas de prueba aparte.
+- 2026-12-03 — T18 (petición del usuario, aprueba el cambio de alcance; revoca el «sin borrar casas» de T15): el anfitrión puede eliminar sus casas desde la web. Criterio por defecto del Orquestador, a confirmar por el usuario: solo se elimina una casa **sin ninguna reserva** (cualquier estado), porque `bookings.house_id` es `ON DELETE RESTRICT` y las reservas no se pueden borrar (C-05); borrarlas arrastraría el historial y las estadísticas. Nueva regla H-03 y tarea T18 en SPEC (con aprobación del usuario). Motivo: había una casa de prueba («PRUEBA DE CASA») en el catálogo de producción que no se podía quitar sin SQL manual.
 
 ## Bloqueos
 

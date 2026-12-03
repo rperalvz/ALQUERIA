@@ -71,6 +71,7 @@ Fotos en Supabase Storage, bucket público `house-photos`, ruta `<house_id>/<n>.
 |---|---|---|
 | H-01 | Solo un `host` crea casas, y solo él edita las suyas | RLS |
 | H-02 | `price_per_night > 0`, `max_guests >= 1`, `bedrooms >= 1` | zod + `CHECK` |
+| H-03 | *(T18)* Solo el anfitrión dueño elimina su casa, y solo si **no tiene ninguna reserva** (las reservas conservan el historial y no se borran); al eliminarla se borran sus fotos | RLS de DELETE + `bookings.house_id` `ON DELETE RESTRICT` + app |
 
 ### Perfiles
 | Código | Regla | Garantía |
@@ -119,6 +120,7 @@ Se ejecutan en el orden de la tabla (T17 va antes de T16).
 | T15 | *(Opcional)* Editar casa | H-01 |
 | T17 | *(Opcional)* Filtro de precio con rango e histograma | Rango mín–máx en la URL (`min_price`/`max_price`); el histograma refleja los precios reales; funciona sin JavaScript |
 | T16 | Pulido final: README, verificación en incógnito, usuarios de prueba documentados | Checklist de entrega completa |
+| T18 | *(Opcional, posterior a la entrega)* Eliminar casa desde la web (anfitrión) | H-03: solo el dueño y solo sin reservas; confirmación explícita que funciona sin JavaScript; fotos de Storage borradas; el resto de casas y reservas intactos |
 
 **Orden de recorte si falta tiempo**: T17 → T14 → T15 → gráficas de T13 (dejar números) → panel de T13 (dejar solo stats por casa).
 **Nunca se recorta**: despliegue público, bucle con Testing, rastro de revisiones.

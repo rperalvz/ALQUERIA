@@ -2,6 +2,12 @@ import Link from "next/link";
 
 import { SuccessNotice } from "@/components/ui/success-notice";
 import { formatPrice } from "@/lib/catalog/houses";
+import {
+  DELETED_PARAM,
+  deleteHousePath,
+  parseDeletedParam,
+  type DeletedNotice,
+} from "@/lib/houses/delete";
 import { EDITED_PARAM, editHousePath, parseEditedParam } from "@/lib/houses/edit";
 import { fetchOwnHouses, type OwnHouse, type OwnHousesResult } from "@/lib/houses/host-houses";
 import { housePhotosPath } from "@/lib/houses/photo-path";
@@ -29,6 +35,7 @@ export async function HostHouses({ userId, searchParams }: HostHousesProps) {
       result={result}
       publishedId={parsePublishedParam(params[PUBLISHED_PARAM])}
       editedId={parseEditedParam(params[EDITED_PARAM])}
+      deleted={parseDeletedParam(params[DELETED_PARAM])}
     />
   );
 }
@@ -39,13 +46,15 @@ type HostHousesViewProps = Readonly<{
   publishedId: string | null;
   /** Casa recién editada (de la URL), o `null`. */
   editedId: string | null;
+  /** Resultado de eliminar una casa (de la URL), o `null`. */
+  deleted?: DeletedNotice | null;
 }>;
 
 const PUBLISH_LINK_CLASS =
   "self-start rounded-md bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800";
 
 /** Vista de «Tus casas» (sin acceso a datos, para poder testearla). */
-export function HostHousesView({ result, publishedId, editedId }: HostHousesViewProps) {
+export function HostHousesView({ result, publishedId, editedId, deleted = null }: HostHousesViewProps) {
   // Solo se avisa si el id de la URL es de verdad una casa suya.
   const findOwn = (id: string | null) =>
     result.status === "ok" && id !== null ? result.houses.find((house) => house.id === id) : undefined;
@@ -73,6 +82,15 @@ export function HostHousesView({ result, publishedId, editedId }: HostHousesView
           <Link href={`/casas/${edited.id}`} className="font-medium underline">
             Ver la ficha de la casa
           </Link>
+        </SuccessNotice>
+      )}
+
+      {deleted === null ? null : (
+        <SuccessNotice key={`deleted-${deleted}`}>
+          Has eliminado la casa.
+          {deleted === "huerfana"
+            ? " No hemos podido borrar todos sus archivos de fotos del almacenamiento: pueden quedar archivos sin usar."
+            : ""}
         </SuccessNotice>
       )}
 
@@ -132,6 +150,9 @@ function OwnHouseItem({ house }: Readonly<{ house: OwnHouse }>) {
         </Link>
         <Link href={housePhotosPath(house.id)} className="text-emerald-800 underline">
           Fotos<span className="sr-only"> de {house.title}</span>
+        </Link>
+        <Link href={deleteHousePath(house.id)} className="text-red-800 underline">
+          Eliminar<span className="sr-only"> {house.title}</span>
         </Link>
       </div>
     </article>

@@ -86,6 +86,12 @@ describe("EditHouseView", () => {
     expect(html).toMatch(new RegExp(`<a [^>]*href="/casas/${HOUSE_ID}"[^>]*>Ver la ficha de la casa</a>`));
   });
 
+  it("enlaza a la confirmación de eliminar la casa", () => {
+    expect(html).toMatch(
+      new RegExp(`<a [^>]*href="/anfitrion/casas/${HOUSE_ID}/eliminar"[^>]*>Eliminar esta casa</a>`),
+    );
+  });
+
   it("casa ajena o inexistente: aviso claro sin formulario", () => {
     const notFound = render({ status: "not_found" });
     expect(notFound).toContain(EDIT_MESSAGES.houseNotFound);

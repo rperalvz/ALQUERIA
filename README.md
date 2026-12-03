@@ -29,6 +29,10 @@ Detalles que conviene conocer:
 - **Fotos (T14):** el anfitrión elige una imagen, el navegador la reduce a WebP (≤ 1280 px) y la sube a Supabase Storage con su
   sesión; el bucket solo admite `image/webp` de hasta 2 MB y las políticas de Storage limitan la escritura a las carpetas
   de sus propias casas. Se pueden subir y borrar; no hay reordenación (la portada es la primera).
+- **Eliminar casa (T18, H-03):** el anfitrión elimina una casa propia desde «Tus casas», con una página de confirmación que
+  funciona sin JavaScript. Solo se puede si la casa **no tiene ninguna reserva** (tampoco canceladas: las reservas no se borran,
+  conservan el historial); la base de datos lo impide con `bookings.house_id ON DELETE RESTRICT` y la app lo explica antes de
+  intentarlo. Al eliminarla se borran también sus fotos (primero los objetos de Storage, con la sesión del usuario, y después la casa).
 
 El detalle funcional (modelo de datos, reglas de negocio y tareas) está en [docs/SPEC.md](docs/SPEC.md).
 
@@ -226,6 +230,7 @@ transacción: si falla, no deja cambios a medias. Antes, `npm run test:db` las p
 | `/anfitrion/casas/nueva` | Solo `host` | Publicar una casa |
 | `/anfitrion/casas/[id]/editar` | Solo `host` | Editar una casa propia (las reservas existentes no cambian) |
 | `/anfitrion/casas/[id]/fotos` | Solo `host` | Subir y borrar las fotos de una casa propia |
+| `/anfitrion/casas/[id]/eliminar` | Solo `host` | Confirmar y eliminar una casa propia sin reservas |
 | `/anfitrion/estadisticas` | Solo `host` | Estadísticas por mes (`?mes=AAAA-MM`) y gráficas de los últimos 12 meses |
 
 - El rol se elige al registrarse y no se puede cambiar. La app lo lee **siempre** de `public.profiles`
@@ -264,14 +269,16 @@ Recorrido sugerido, unos 5 minutos:
 
 **Hecho y en producción** ([https://alqueria-woad.vercel.app](https://alqueria-woad.vercel.app)): las tareas T01–T17 pasaron la
 revisión de Testing (`PASS`); T16 es la entrega (README, usuarios de prueba y la deuda menor anotada durante el
-desarrollo). Las migraciones están aplicadas en el Supabase de producción.
+desarrollo). Las migraciones están aplicadas en el Supabase de producción. Después de la entrega se añadió T18 (eliminar casa
+desde la web), sin migración nueva, porque había una casa de prueba en producción que solo se podía quitar con SQL.
 
 **Recortado:** nada. Las tareas opcionales (T14 subida de fotos, T15 editar casa y T17 filtro de precio) se hicieron, así que no
 se llegó a usar el orden de recorte. T17 no estaba en el plan inicial: se añadió después de un comentario externo, igual que
 las fechas encadenadas del formulario de reserva.
 
 El estado de cada tarea, las decisiones y su motivo están en [docs/PROGRESS.md](docs/PROGRESS.md); los veredictos de Testing,
-en [docs/reviews/](docs/reviews/). Al entregar, `npm test` ejecuta 1102 tests y `npm run test:db` 410 comprobaciones SQL.
+en [docs/reviews/](docs/reviews/). Al entregar, `npm test` ejecutaba 1102 tests y `npm run test:db` 410 comprobaciones SQL; con
+la tarea posterior T18 (eliminar casa), `npm test` ejecuta 1149 tests y `npm run test:db` 426 comprobaciones SQL.
 
 ## Con más tiempo
 
@@ -299,8 +306,10 @@ Cosas que **no** están hechas y que haría, de lo anotado durante el desarrollo
   producción no tiene, así que `test:db` no representa bien a ese rol (la app y los scripts no dependen de él).
 - **Sin integración continua.** Los checks (`lint`, `typecheck`, `test`, `build`, `test:db`) se ejecutan a mano, y las migraciones
   se aplican a mano en el SQL Editor, sin Supabase CLI.
-- **Funcionalidad que no se planteó:** borrar casas, editar o borrar valoraciones (son definitivas por decisión) y recuperar la
-  contraseña.
+- **Eliminar casas con reservas.** Solo se pueden eliminar casas sin ninguna reserva (H-03); una casa con historial no se puede
+  quitar del catálogo (haría falta un estado «archivada» u oculta). Además, si una reserva entra justo entre la comprobación y el
+  borrado, la casa conserva su fila pero ya habrá perdido sus fotos (la app lo avisa y quita sus filas de `house_photos`).
+- **Funcionalidad que no se planteó:** editar o borrar valoraciones (son definitivas por decisión) y recuperar la contraseña.
 
 ## Aprendizajes
 

@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { HostHousesView } from "@/components/host-panel/host-houses";
+import type { DeletedNotice } from "@/lib/houses/delete";
 import type { OwnHouse, OwnHousesResult } from "@/lib/houses/host-houses";
 
 const H1 = "a1000000-0000-0000-0000-000000000001";
@@ -31,9 +32,15 @@ function render(
   result: OwnHousesResult,
   publishedId: string | null = null,
   editedId: string | null = null,
+  deleted: DeletedNotice | null = null,
 ) {
   return renderToStaticMarkup(
-    <HostHousesView result={result} publishedId={publishedId} editedId={editedId} />,
+    <HostHousesView
+      result={result}
+      publishedId={publishedId}
+      editedId={editedId}
+      deleted={deleted}
+    />,
   );
 }
 
@@ -78,6 +85,21 @@ describe("HostHousesView", () => {
       );
     }
     expect(html.match(/\/editar"/g)).toHaveLength(2);
+  });
+
+  it("cada casa enlaza a su eliminación, con el título para lectores de pantalla", () => {
+    const html = render({ status: "ok", houses: [withoutPhotos, withPhotos] });
+    for (const [id, title] of [
+      [H1, "Casa del Olivo"],
+      [H2, "Masía del Río"],
+    ] as const) {
+      expect(html).toMatch(
+        new RegExp(
+          `<a [^>]*href="/anfitrion/casas/${id}/eliminar"[^>]*>Eliminar<span class="sr-only"> ${title}</span></a>`,
+        ),
+      );
+    }
+    expect(html.match(/\/eliminar"/g)).toHaveLength(2);
   });
 
   it("siempre ofrece publicar una casa", () => {
@@ -131,6 +153,26 @@ describe("HostHousesView", () => {
       expect(render(ok, null, OTHER)).not.toContain('role="status"');
       expect(render(ok, null, null)).not.toContain('role="status"');
       expect(render({ status: "error" }, null, H1)).not.toContain('role="status"');
+    });
+  });
+
+  describe("aviso de casa eliminada", () => {
+    const ok: OwnHousesResult = { status: "ok", houses: [withPhotos] };
+
+    it("sale con el aviso de éxito si el flag es válido", () => {
+      const html = render(ok, null, null, "ok");
+      expect(html).toMatch(/role="status"[^>]*>Has eliminado la casa\./);
+      expect(html).not.toContain("archivos sin usar");
+    });
+
+    it("avisa de los archivos sin usar si Storage no pudo borrarlos todos", () => {
+      const html = render(ok, null, null, "huerfana");
+      expect(html).toContain("Has eliminado la casa.");
+      expect(html).toContain("pueden quedar archivos sin usar");
+    });
+
+    it("no sale sin flag", () => {
+      expect(render(ok)).not.toContain('role="status"');
     });
   });
 });

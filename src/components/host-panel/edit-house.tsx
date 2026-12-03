@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { EditHouseForm } from "@/components/host-panel/edit-house-form";
 import { HOST_HOME_PATH } from "@/lib/auth/access";
 import { fetchEditableHouse, houseToFormValues, type EditableHouseResult } from "@/lib/houses/edit-queries";
+import { deleteHousePath } from "@/lib/houses/delete";
 import { EDIT_MESSAGES } from "@/lib/houses/publish-errors";
 import { housePhotosPath } from "@/lib/houses/photo-path";
 import { createClient } from "@/lib/supabase/server";
@@ -47,6 +48,12 @@ export function EditHouseView({ result }: Readonly<{ result: EditableHouseResult
         </Link>
       </p>
       <EditHouseForm houseId={house.id} initialValues={houseToFormValues(house)} />
+      <p className="border-t border-stone-200 pt-4 text-sm text-stone-700">
+        ¿Ya no quieres esta casa?{" "}
+        <Link href={deleteHousePath(house.id)} className="font-medium text-red-800 underline">
+          Eliminar esta casa
+        </Link>
+      </p>
     </div>
   );
 }
